@@ -1,10 +1,11 @@
 /**
- * Script pour créer une sauvegarde de la base de données
+ * Script pour créer une sauvegarde de la base de données utilisant l'API SQLite
  * Utilisez: npm run backup
  */
 
-const fs = require('fs');
+const sqlite3 = require('sqlite3').verbose();
 const path = require('path');
+const fs = require('fs');
 
 // Chemin de la base de données et du dossier de backup
 const dbPath = path.join(__dirname, '../../data/hiking.db');
@@ -17,7 +18,7 @@ if (!fs.existsSync(backupDir)) {
 }
 
 // Créer un nom de fichier avec horodatage
-const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+const timestamp = new Date().toDateString().replace(/ /g, '-');
 const backupFilename = `hiking_backup_${timestamp}.db`;
 const backupPath = path.join(backupDir, backupFilename);
 
@@ -27,55 +28,85 @@ if (!fs.existsSync(dbPath)) {
   process.exit(1);
 }
 
-// Créer la sauvegarde
+// Créer la sauvegarde en utilisant l'API native de SQLite
 try {
-  // Utiliser les streams pour la copie
-  const readStream = fs.createReadStream(dbPath);
-  const writeStream = fs.createWriteStream(backupPath);
+  console.log('Démarrage de la sauvegarde utilisant l\'API native SQLite...');
   
-  readStream.on('error', (err) => {
-    console.error('Erreur lors de la lecture de la base de données:', err.message);
-    process.exit(1);
-  });
-  
-  writeStream.on('error', (err) => {
-    console.error('Erreur lors de l\'écriture de la sauvegarde:', err.message);
-    process.exit(1);
-  });
-  
-  writeStream.on('finish', () => {
-    // Obtenir la taille du fichier
-    const stats = fs.statSync(backupPath);
-    const fileSizeMB = (stats.size / (1024 * 1024)).toFixed(2);
+  // Connexion à la base de données source
+  const db = new sqlite3.Database(dbPath, sqlite3.OPEN_READONLY, (err) => {
+    if (err) {
+      console.error('Erreur lors de la connexion à la base de données:', err.message);
+      process.exit(1);
+    }
     
-    console.log(`✅ Sauvegarde créée avec succès: ${backupFilename}`);
-    console.log(`📁 Chemin: ${backupPath}`);
-    console.log(`📊 Taille: ${fileSizeMB} MB`);
-    
-    // Lister les sauvegardes existantes
-    const backups = fs.readdirSync(backupDir)
-      .filter(file => file.startsWith('hiking_backup_') && file.endsWith('.db'))
-      .map(file => ({
-        filename: file,
-        path: path.join(backupDir, file),
-        size: fs.statSync(path.join(backupDir, file)).size,
-        created: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ':')).toISOString()
-      }))
-      .sort((a, b) => new Date(b.created) - new Date(a.created));
-    
-    console.log(`\n📋 Nombre total de sauvegardes: ${backups.length}`);
-    console.log(`📅 Dernières 5 sauvegardes:`);
-    
-    backups.slice(0, 5).forEach((backup, index) => {
-      const date = new Date(backup.created).toLocaleString();
-      const sizeMB = (backup.size / (1024 * 1024)).toFixed(2);
-      console.log(`   ${index + 1}. ${backup.filename} (${sizeMB} MB) - ${date}`);
+    // Utilisation de l'API de sauvegarde SQLite
+    db.serialize(() => {
+      // Vérifier l'intégrité avant la sauvegarde
+      console.log('Vérification de l\'intégrité de la base de données avant sauvegarde...');
+      db.get('PRAGMA integrity_check', (err, result) => {
+        if (err) {
+          console.error('Erreur lors de la vérification d\'intégrité:', err.message);
+          db.close();
+          process.exit(1);
+        }
+        
+        if (result.integrity_check !== 'ok') {
+          console.error('La vérification d\'intégrité a échoué. Résultat:', result.integrity_check);
+          db.close();
+          process.exit(1);
+        }
+        
+        console.log('✅ Vérification d\'intégrité réussie');
+        
+        // Créer la sauvegarde via l'API SQLite3
+        db.run(`VACUUM INTO '${backupPath}'`, function(err) {
+          if (err) {
+            console.error('Erreur lors de la sauvegarde:', err.message);
+            db.close();
+            process.exit(1);
+          }
+          
+          console.log('✅ Sauvegarde terminée avec succès en utilisant l\'API native SQLite');
+          
+          // Obtenir la taille du fichier
+          const stats = fs.statSync(backupPath);
+          const fileSizeMB = (stats.size / (1024 * 1024)).toFixed(2);
+          
+          console.log(`📁 Chemin: ${backupPath}`);
+          console.log(`📊 Taille: ${fileSizeMB} MB`);
+          
+          // Lister les sauvegardes existantes
+          const backups = fs.readdirSync(backupDir)
+            .filter(file => file.startsWith('hiking_backup_') && file.endsWith('.db'))
+            .map(file => ({
+              filename: file,
+              path: path.join(backupDir, file),
+              size: fs.statSync(path.join(backupDir, file)).size,
+              created: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ' ')).toDateString()
+            }))
+            .sort((a, b) => new Date(b.created) - new Date(a.created));
+          
+          console.log(`\n📋 Nombre total de sauvegardes: ${backups.length}`);
+          console.log(`📅 Dernières 5 sauvegardes:`);
+          
+          backups.slice(0, 5).forEach((backup, index) => {
+            const date = new Date(backup.created).toLocaleString();
+            const sizeMB = (backup.size / (1024 * 1024)).toFixed(2);
+            console.log(`   ${index + 1}. ${backup.filename} (${sizeMB} MB) - ${date}`);
+          });
+          
+          // Fermer la connexion
+          db.close((err) => {
+            if (err) {
+              console.error('Erreur lors de la fermeture de la base de données:', err.message);
+            } else {
+              console.log('Connexion à la base de données fermée');
+            }
+          });
+        });
+      });
     });
   });
-  
-  // Effectuer la copie
-  readStream.pipe(writeStream);
-  
 } catch (error) {
   console.error('Exception lors de la sauvegarde:', error.message);
   process.exit(1);

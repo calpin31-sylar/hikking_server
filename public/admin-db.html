@@ -763,13 +763,12 @@
             }
             
             let html = '<table>';
-            html += '<tr><th>ID</th><th>Email</th><th>Mot de passe</th><th>Prénom</th><th>Nom</th><th>Vérifié</th><th>Admin</th><th>Super Admin</th><th>Organisateur</th><th>Code</th><th>Photo</th><th>Date Création</th><th>Actions</th></tr>';
+            html += '<tr><th>ID</th><th>Email</th><th>Prénom</th><th>Nom</th><th>Vérifié</th><th>Admin</th><th>Super Admin</th><th>Organisateur</th><th>Code</th><th>Photo</th><th>Date Création</th><th>Actions</th></tr>';
             
             users.forEach(user => {
                 html += `<tr>
                     <td>${user.id}</td>
                     <td>${user.email}</td>
-                    <td>${user.password}</td>
                     <td>${user.firstName}</td>
                     <td>${user.lastName}</td>
                     <td>${user.isVerified ? 'Oui' : 'Non'}</td>
