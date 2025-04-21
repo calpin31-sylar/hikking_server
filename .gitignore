@@ -6,7 +6,9 @@ package-lock.json
 .env
 
 # Base de données SQLite
-
+data/*.db
+data/*.db-shm
+data/*.db-wal
 data/*.sqlite
 data/*.sqlite3
 
