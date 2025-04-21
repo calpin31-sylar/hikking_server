@@ -13,6 +13,7 @@ const adminRoutes = require('./routes/admin');
 
 // Load environment variables
 dotenv.config();
+console.log(process.env); //returns windows environment variables
 
 const app = express();
 const PORT = process.env.PORT || 18000;

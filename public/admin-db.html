@@ -630,11 +630,31 @@
                     return;
                 }
                 
+                // Mettre à jour le localStorage avec les informations à jour de l'utilisateur
+                try {
+                    let userInfo = {};
+                    const userInfoString = localStorage.getItem('userInfo');
+                    if (userInfoString) {
+                        userInfo = JSON.parse(userInfoString);
+                    }
+                    
+                    userInfo.admin = user.admin === 1 || user.admin === true;
+                    userInfo.superAdmin = user.superAdmin === 1 || user.superAdmin === true;
+                    
+                    localStorage.setItem('userInfo', JSON.stringify(userInfo));
+                } catch (error) {
+                    console.error('Error updating user info in localStorage:', error);
+                }
+                
                 // Afficher/masquer les onglets en fonction des droits d'administration
                 if (!user.superAdmin) {
                     // Cacher les onglets réservés aux super admins pour les admins simples
                     document.querySelector('.tab[data-tab="debug"]').style.display = 'none';
                     document.querySelector('.tab[data-tab="backup"]').style.display = 'none';
+                } else {
+                    // S'assurer que les onglets sont visibles pour les super admins
+                    document.querySelector('.tab[data-tab="debug"]').style.display = '';
+                    document.querySelector('.tab[data-tab="backup"]').style.display = '';
                 }
                 
                 // User is admin, can continue
@@ -663,11 +683,14 @@
         
         // Switch tabs
         tabs.forEach(tab => {
-            tab.addEventListener('click', () => {
+            tab.addEventListener('click', async () => {
                 // Vérifier les droits de superAdmin pour les onglets réservés
-                if ((tab.dataset.tab === 'debug' || tab.dataset.tab === 'backup') && !checkSuperAdmin()) {
-                    alert('Cet onglet est réservé aux super administrateurs.');
-                    return;
+                if ((tab.dataset.tab === 'debug' || tab.dataset.tab === 'backup')) {
+                    const isSuperAdmin = await checkSuperAdmin();
+                    if (!isSuperAdmin) {
+                        alert('Cet onglet est réservé aux super administrateurs.');
+                        return;
+                    }
                 }
                 
                 // Remove active class from all tabs and contents
@@ -934,26 +957,54 @@
         }
         
         // Function to check if user is Super Admin
-        function checkSuperAdmin() {
-            // Get the current user info from localStorage
-            const userInfoString = localStorage.getItem('userInfo');
-            if (!userInfoString) {
-                alert('Session utilisateur non valide. Veuillez vous reconnecter.');
-                return false;
-            }
-            
+        async function checkSuperAdmin() {
             try {
-                const userInfo = JSON.parse(userInfoString);
-                return userInfo.superAdmin === true;
+                // Essayer d'abord avec les données mises en cache
+                const userInfoString = localStorage.getItem('userInfo');
+                if (userInfoString) {
+                    try {
+                        const userInfo = JSON.parse(userInfoString);
+                        if (userInfo.superAdmin === true) {
+                            return true;
+                        }
+                    } catch (error) {
+                        console.error('Error parsing user info from localStorage:', error);
+                    }
+                }
+
+                // Si on n'a pas trouvé de superAdmin dans le localStorage, on vérifie via l'API
+                if (token) {
+                    const response = await fetch(`${API_URL}/users/me`, {
+                        headers: {
+                            'x-auth-token': token
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const user = await response.json();
+                        
+                        // Mettre à jour le localStorage avec les informations à jour
+                        const updatedUserInfo = {
+                            ...JSON.parse(userInfoString || '{}'),
+                            superAdmin: user.superAdmin
+                        };
+                        localStorage.setItem('userInfo', JSON.stringify(updatedUserInfo));
+                        
+                        return user.superAdmin === true;
+                    }
+                }
+                
+                return false;
             } catch (error) {
-                console.error('Error parsing user info:', error);
+                console.error('Error checking superAdmin status:', error);
                 return false;
             }
         }
         
         // Execute SQL query
         executeQueryBtn.addEventListener('click', async () => {
-            if (!checkSuperAdmin()) {
+            const isSuperAdmin = await checkSuperAdmin();
+            if (!isSuperAdmin) {
                 alert('Cette fonctionnalité est réservée aux super administrateurs.');
                 return;
             }
@@ -1001,7 +1052,8 @@
         
         // Test database connection
         testDbConnectionBtn.addEventListener('click', async () => {
-            if (!checkSuperAdmin()) {
+            const isSuperAdmin = await checkSuperAdmin();
+            if (!isSuperAdmin) {
                 alert('Cette fonctionnalité est réservée aux super administrateurs.');
                 return;
             }
@@ -1033,7 +1085,8 @@
         
         // Test database integrity
         testDbIntegrityBtn.addEventListener('click', async () => {
-            if (!checkSuperAdmin()) {
+            const isSuperAdmin = await checkSuperAdmin();
+            if (!isSuperAdmin) {
                 alert('Cette fonctionnalité est réservée aux super administrateurs.');
                 return;
             }
@@ -1157,7 +1210,8 @@
         
         // Fetch database errors
         fetchDbErrorsBtn.addEventListener('click', async () => {
-            if (!checkSuperAdmin()) {
+            const isSuperAdmin = await checkSuperAdmin();
+            if (!isSuperAdmin) {
                 alert('Cette fonctionnalité est réservée aux super administrateurs.');
                 return;
             }
@@ -1193,7 +1247,8 @@
         
         // Create database backup
         createBackupBtn.addEventListener('click', async () => {
-            if (!checkSuperAdmin()) {
+            const isSuperAdmin = await checkSuperAdmin();
+            if (!isSuperAdmin) {
                 alert('Cette fonctionnalité est réservée aux super administrateurs.');
                 return;
             }

@@ -217,7 +217,7 @@ router.get('/db/backup', (req, res) => {
     }
     
     // Create backup filename with timestamp
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const timestamp = new Date().toDateString().replace(/ /g, '-');
     const backupFilename = `hiking_backup_${timestamp}.db`;
     const backupPath = path.join(backupDir, backupFilename);
     const dbPath = path.join(__dirname, '../../data/hiking.db');
@@ -268,7 +268,7 @@ router.get('/db/backup', (req, res) => {
             filename: file,
             path: path.join(backupDir, file),
             size: fs.statSync(path.join(backupDir, file)).size,
-            created: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ':')).toISOString()
+            created: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ' ')).toDateString()
           }))
           .sort((a, b) => new Date(b.created) - new Date(a.created));
         

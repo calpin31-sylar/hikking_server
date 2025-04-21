@@ -34,7 +34,7 @@ Une API RESTful pour gérer des événements de randonnée, des profils utilisat
    npm install
    ```
 
-3. Configurez les variables d'environnement en créant ou modifiant le fichier `.env` :
+3. Configurez les variables d'environnement en créant ou modifiant le fichier `.env` (sur windows faire un encodage du fichier en UTF-8):
    ```
    PORT=3000
    JWT_SECRET=votre_clé_secrète_ici
