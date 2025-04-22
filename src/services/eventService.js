@@ -107,7 +107,7 @@ const eventService = {
       }
       
       // Add sorting
-      sql += ` ORDER BY e.date ASC`;
+      sql += ` ORDER BY e.date DESC`;
       
       db.all(sql, params, (err, events) => {
         if (err) return reject(err);

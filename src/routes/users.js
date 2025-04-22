@@ -96,7 +96,8 @@ router.get('/events', auth, async (req, res) => {
     const sql = `SELECT p.*, e.name, e.location, e.startPoint, e.date, e.duration, e.difficulty, e.description
                 FROM participants p
                 JOIN events e ON p.eventId = e.id
-                WHERE p.userId = ?`;
+                WHERE p.userId = ?
+                ORDER BY e.date ASC`;
                 
     db.all(sql, [req.user.id], (err, rows) => {
       if (err) {
