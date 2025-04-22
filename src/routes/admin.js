@@ -31,7 +31,7 @@ function logDbError(error, query = null) {
 // @desc    Get all users from database
 // @access  Public (for testing purposes only, should be secured in production)
 router.get('/db/users', (req, res) => {
-  db.all(`SELECT id, email, password, firstName, lastName, profilePicture, verificationCode, isVerified, admin, superAdmin, createdAt FROM users`, [], (err, rows) => {
+  db.all(`SELECT id, email, password, firstName, lastName, profilePicture, verificationCode, isVerified, admin, superAdmin, organizer, createdAt FROM users`, [], (err, rows) => {
     if (err) {
       logDbError(err, 'SELECT users');
       return res.status(500).json({ error: 'Database error' });

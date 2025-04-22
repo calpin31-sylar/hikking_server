@@ -10,6 +10,8 @@ const authRoutes = require('./routes/auth');
 const userRoutes = require('./routes/users');
 const eventRoutes = require('./routes/events');
 const adminRoutes = require('./routes/admin');
+const sejourRoutes = require('./routes/sejour');
+const activiteRoutes = require('./routes/activite');
 
 // Load environment variables
 dotenv.config();
@@ -27,6 +29,12 @@ if (!fs.existsSync(uploadsDir)) {
 const profilePicsDir = path.join(uploadsDir, 'profile');
 if (!fs.existsSync(profilePicsDir)) {
   fs.mkdirSync(profilePicsDir);
+}
+
+// Créer le répertoire pour les documents des séjours
+const documentsDir = path.join(uploadsDir, 'documents');
+if (!fs.existsSync(documentsDir)) {
+  fs.mkdirSync(documentsDir);
 }
 
 // Middleware pour le debug des requêtes
@@ -83,6 +91,8 @@ app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
+app.use('/api/sejours', sejourRoutes);
+app.use('/api/activites', activiteRoutes);
 
 // Root route - redirect to index.html
 app.get('/', (req, res) => {

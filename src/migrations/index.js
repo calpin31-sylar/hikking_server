@@ -2,6 +2,8 @@ const { migrate: addEventFields } = require('./add_event_fields');
 const { migrate: addUserAdminFields } = require('./add_user_admin_fields');
 const { migrate: updateDistanceToReal } = require('./update_distance_to_real');
 const addOrganizerField = require('./add_organizer_field');
+const { migrate: addSejourTable } = require('./add_sejour_table');
+const { migrate: addActiviteTable } = require('./add_activite_table');
 
 async function runMigrations() {
   try {
@@ -9,7 +11,10 @@ async function runMigrations() {
     await addEventFields();
     await addUserAdminFields();
     await updateDistanceToReal();
+    await addSejourTable(); 
+    await addActiviteTable();
     await addOrganizerField();
+
     console.log('Toutes les migrations ont été exécutées avec succès.');
   } catch (error) {
     console.error('Erreur lors de l\'exécution des migrations:', error);

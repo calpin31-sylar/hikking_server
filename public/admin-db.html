@@ -265,6 +265,8 @@
         <div class="tab active" data-tab="users">Utilisateurs</div>
         <div class="tab" data-tab="events">Événements</div>
         <div class="tab" data-tab="participants">Participants</div>
+        <div class="tab" data-tab="sejours">Séjours</div>
+        <div class="tab" data-tab="activites">Activités</div>
         <div class="tab" data-tab="create-event">Créer une randonnée</div>
         <div class="tab" data-tab="edit-event" style="display: none;">Modifier une randonnée</div>
         <div class="tab" data-tab="user-management">Gestion des utilisateurs</div>
@@ -319,6 +321,86 @@
     <div id="participants" class="tab-content">
         <h2>Table des Participants</h2>
         <div id="participants-data"></div>
+    </div>
+    
+    <div id="sejours" class="tab-content">
+        <h2>Table des Séjours</h2>
+        
+        <!-- Filtres pour les séjours -->
+        <div class="filters" style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+            <h3>Filtres</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 1;">
+                    <label for="filter-sejour-dateDebut">Date de début:</label>
+                    <input type="date" id="filter-sejour-dateDebut" style="width: 100%;">
+                </div>
+                <div style="flex: 1;">
+                    <label for="filter-sejour-dateFin">Date de fin:</label>
+                    <input type="date" id="filter-sejour-dateFin" style="width: 100%;">
+                </div>
+                <div style="flex: 1;">
+                    <label for="filter-sejour-lieu">Lieu:</label>
+                    <input type="text" id="filter-sejour-lieu" placeholder="Filtrer par lieu" style="width: 100%;">
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button id="apply-sejour-filters" class="refresh-btn">Appliquer les filtres</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bouton pour créer un nouveau séjour -->
+        <div style="margin-bottom: 20px;">
+            <button id="create-sejour-btn" class="refresh-btn">Créer un nouveau séjour</button>
+        </div>
+        
+        <!-- Table des séjours -->
+        <div id="sejours-data"></div>
+        
+        <!-- Modal pour créer/modifier un séjour -->
+        <div id="sejour-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); z-index: 1000;">
+            <div style="background-color: white; margin: 10% auto; padding: 20px; width: 80%; max-width: 800px; border-radius: 8px; max-height: 80%; overflow-y: auto;">
+                <h3 id="sejour-modal-title">Créer un nouveau séjour</h3>
+                <form id="sejour-form" enctype="multipart/form-data">
+                    <input type="hidden" id="sejour-id">
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">
+                        <div style="flex: 1; min-width: 300px;">
+                            <label for="sejour-titre">Titre*:</label>
+                            <input type="text" id="sejour-titre" placeholder="Titre du séjour" required style="width: 100%; margin-bottom: 10px;">
+                            
+                            <label for="sejour-lieu">Lieu:</label>
+                            <input type="text" id="sejour-lieu" placeholder="Lieu du séjour" style="width: 100%; margin-bottom: 10px;">
+                            
+                            <label for="sejour-nbjour">Nombre de jours:</label>
+                            <input type="number" id="sejour-nbjour" placeholder="Nombre de jours" min="0.5" step="0.5" style="width: 100%; margin-bottom: 10px;">
+                        </div>
+                        
+                        <div style="flex: 1; min-width: 300px;">
+                            <label for="sejour-dateDebut">Date de début:</label>
+                            <input type="date" id="sejour-dateDebut" style="width: 100%; margin-bottom: 10px;">
+                            
+                            <label for="sejour-dateFin">Date de fin:</label>
+                            <input type="date" id="sejour-dateFin" style="width: 100%; margin-bottom: 10px;">
+                            
+                            <label for="sejour-document">Document:</label>
+                            <input type="file" id="sejour-document" accept=".pdf,.doc,.docx,.xls,.xlsx" style="width: 100%; margin-bottom: 10px;">
+                            <div id="sejour-current-document" style="font-size: 12px; color: #666;"></div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label for="sejour-commentaire">Commentaire:</label>
+                        <textarea id="sejour-commentaire" rows="4" placeholder="Commentaire ou description du séjour" style="width: 100%;"></textarea>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button type="button" id="close-sejour-modal" class="test-btn">Annuler</button>
+                        <button type="submit" class="refresh-btn">Enregistrer</button>
+                    </div>
+                </form>
+                <div id="sejour-form-message" style="margin-top: 15px;"></div>
+            </div>
+        </div>
     </div>
     
     <div id="create-event" class="tab-content">
@@ -590,6 +672,105 @@
             <button id="refresh-backups" class="refresh-btn">Actualiser la liste</button>
             <div id="backups-list" class="backup-list">
                 <p>Chargement des sauvegardes...</p>
+            </div>
+        </div>
+    </div>
+    
+    <div id="activites" class="tab-content">
+        <h2>Table des Activités</h2>
+        
+        <!-- Filtres pour les activités -->
+        <div class="filters" style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+            <h3>Filtres</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 1;">
+                    <label for="filter-activite-type">Type:</label>
+                    <select id="filter-activite-type" style="width: 100%;">
+                        <option value="">Tous les types</option>
+                        <option value="Randonnée">Randonnée</option>
+                        <option value="Evenement">Événement</option>
+                        <option value="Séjour">Séjour</option>
+                    </select>
+                </div>
+                <div style="flex: 1;">
+                    <label for="filter-activite-date">Date d'activation:</label>
+                    <input type="date" id="filter-activite-date" style="width: 100%;">
+                </div>
+                <div style="flex: 1;">
+                    <label for="filter-activite-actif">Statut:</label>
+                    <select id="filter-activite-actif" style="width: 100%;">
+                        <option value="">Tous les statuts</option>
+                        <option value="true">Actif</option>
+                        <option value="false">Inactif</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button id="apply-activite-filters" class="refresh-btn">Appliquer les filtres</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Bouton pour créer une nouvelle activité -->
+        <div style="margin-bottom: 20px;">
+            <button id="create-activite-btn" class="refresh-btn">Créer une nouvelle activité</button>
+        </div>
+        
+        <!-- Table des activités -->
+        <div id="activites-data"></div>
+        
+        <!-- Modal pour créer/modifier une activité -->
+        <div id="activite-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); z-index: 1000;">
+            <div style="background-color: white; margin: 10% auto; padding: 20px; width: 80%; max-width: 800px; border-radius: 8px; max-height: 80%; overflow-y: auto;">
+                <h3 id="activite-modal-title">Créer une nouvelle activité</h3>
+                <form id="activite-form">
+                    <input type="hidden" id="activite-id">
+                    
+                    <div style="display: flex; flex-wrap: wrap; gap: 20px; margin-bottom: 20px;">
+                        <div style="flex: 1; min-width: 300px;">
+                            <label for="activite-titre">Titre*:</label>
+                            <input type="text" id="activite-titre" placeholder="Titre de l'activité" required style="width: 100%; margin-bottom: 10px;">
+                            
+                            <label for="activite-type">Type*:</label>
+                            <select id="activite-type" required style="width: 100%; margin-bottom: 10px;" onchange="loadReferenceOptions()">
+                                <option value="">Sélectionner un type</option>
+                                <option value="Randonnée">Randonnée</option>
+                                <option value="Evenement">Événement</option>
+                                <option value="Séjour">Séjour</option>
+                            </select>
+                            
+                            <label for="activite-reference">ID de référence:</label>
+                            <select id="activite-reference" style="width: 100%; margin-bottom: 10px;">
+                                <option value="">Sélectionner une référence</option>
+                            </select>
+                        </div>
+                        
+                        <div style="flex: 1; min-width: 300px;">
+                            <label for="activite-date">Date d'activation:</label>
+                            <input type="date" id="activite-date" style="width: 100%; margin-bottom: 10px;">
+                        </div>
+                        
+                        <div style="flex: 1; min-width: 300px;">
+                            <div style="display: flex; align-items: center; margin-bottom: 10px;">
+                                <label for="activite-actif" style="margin-right: 10px;">Actif:</label>
+                                <label class="switch">
+                                    <input type="checkbox" id="activite-actif" checked>
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label for="activite-commentaire">Commentaire:</label>
+                        <textarea id="activite-commentaire" rows="4" placeholder="Commentaire ou description de l'activité" style="width: 100%;"></textarea>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button type="button" id="close-activite-modal" class="test-btn">Annuler</button>
+                        <button type="submit" class="refresh-btn">Enregistrer</button>
+                    </div>
+                </form>
+                <div id="activite-form-message" style="margin-top: 15px;"></div>
             </div>
         </div>
     </div>
@@ -1286,736 +1467,700 @@
         
         // Fetch database backups
         async function fetchBackups() {
-            if (!checkSuperAdmin()) {
-                const backupsListEl = document.getElementById('backups-list');
-                backupsListEl.innerHTML = '<div class="error">Cette fonctionnalité est réservée aux super administrateurs.</div>';
-                return;
-            }
-            
-            const backupsListEl = document.getElementById('backups-list');
-            
             try {
-                backupsListEl.innerHTML = '<p>Chargement des sauvegardes...</p>';
+                document.getElementById('backups-list').innerHTML = '<p>Chargement des sauvegardes...</p>';
                 
                 const response = await fetch(`${API_URL}/admin/db/backups`, {
                     headers: {
                         'x-auth-token': token
                     }
                 });
-                const data = await response.json();
                 
                 if (!response.ok) {
-                    backupsListEl.innerHTML = `<div class="error">Erreur: ${data.error || response.statusText}</div>`;
+                    throw new Error(`Erreur lors du chargement des sauvegardes: ${response.statusText}`);
+                }
+                
+                const backups = await response.json();
+                
+                if (backups.length === 0) {
+                    document.getElementById('backups-list').innerHTML = '<p>Aucune sauvegarde disponible.</p>';
                     return;
                 }
                 
-                if (!data.backups || data.backups.length === 0) {
-                    backupsListEl.innerHTML = '<p>Aucune sauvegarde disponible.</p>';
-                    return;
-                }
+                let html = '<ul style="list-style-type: none; padding: 0;">';
                 
-                let html = '<table>';
-                html += '<tr><th>Nom du fichier</th><th>Date de création</th><th>Taille</th><th>Actions</th></tr>';
-                
-                data.backups.forEach(backup => {
-                    const date = new Date(backup.created).toLocaleString();
-                    const size = formatFileSize(backup.size);
-                    
-                    html += `<tr>
-                        <td>${backup.filename}</td>
-                        <td>${date}</td>
-                        <td>${size}</td>
-                        <td>
-                            <button class="restore-btn" data-filename="${backup.filename}">Restaurer</button>
-                        </td>
-                    </tr>`;
+                backups.forEach(backup => {
+                    html += `
+                        <li style="margin-bottom: 10px; padding: 10px; background-color: #f9f9f9; border-radius: 4px; display: flex; justify-content: space-between; align-items: center;">
+                            <div>
+                                <span class="backup-date">${new Date(backup.created).toLocaleString()}</span>
+                                <span class="file-size">${(backup.size / (1024 * 1024)).toFixed(2)} MB</span>
+                            </div>
+                            <div>
+                                <button class="restore-btn" data-filename="${backup.filename}">Restaurer</button>
+                                <button class="download-backup-btn" data-filename="${backup.filename}">Télécharger</button>
+                            </div>
+                        </li>
+                    `;
                 });
                 
-                html += '</table>';
-                backupsListEl.innerHTML = html;
+                html += '</ul>';
+                document.getElementById('backups-list').innerHTML = html;
                 
-                // Add event listeners to restore buttons
-                document.querySelectorAll('.restore-btn').forEach(btn => {
-                    btn.addEventListener('click', handleRestore);
+                // Attach event listeners to restore buttons
+                document.querySelectorAll('.restore-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const filename = this.getAttribute('data-filename');
+                        if (confirm(`Êtes-vous sûr de vouloir restaurer la sauvegarde ${filename}? Cette opération remplacera toutes les données actuelles.`)) {
+                            restoreBackup(filename);
+                        }
+                    });
+                });
+                
+                // Attach event listeners to download buttons
+                document.querySelectorAll('.download-backup-btn').forEach(button => {
+                    button.addEventListener('click', function() {
+                        const filename = this.getAttribute('data-filename');
+                        window.location.href = `${API_URL}/admin/db/download/${filename}`;
+                    });
                 });
                 
             } catch (error) {
                 console.error('Error fetching backups:', error);
-                backupsListEl.innerHTML = `<div class="error">Erreur de récupération des sauvegardes: ${error.message}</div>`;
+                document.getElementById('backups-list').innerHTML = `<div class="error">Erreur: ${error.message}</div>`;
             }
         }
         
-        // Handle database restore
-        async function handleRestore(event) {
-            if (!checkSuperAdmin()) {
-                alert('Cette fonctionnalité est réservée aux super administrateurs.');
-                return;
-            }
-            
-            const filename = event.target.dataset.filename;
-            
-            if (!confirm(`Êtes-vous sûr de vouloir restaurer la base de données à partir de la sauvegarde "${filename}" ?\n\nCette action est irréversible et écrasera toutes les données actuelles.`)) {
-                return;
-            }
-            
-            const backupsListEl = document.getElementById('backups-list');
-            
+        // Code pour gérer les séjours
+        
+        // Fonctions de gestion des séjours
+        async function fetchSejours(filters = {}) {
             try {
-                event.target.disabled = true;
-                event.target.innerText = 'Restauration...';
+                // Construire l'URL avec les filtres
+                let url = `${API_URL}/sejours`;
+                const params = new URLSearchParams();
                 
-                const response = await fetch(`${API_URL}/admin/db/restore/${filename}`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
+                if (filters.dateFin) params.append('dateFin', filters.dateFin);
+                if (filters.lieu) params.append('lieu', filters.lieu);
                 
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    alert(`Erreur: ${data.error || response.statusText}`);
-                    event.target.disabled = false;
-                    event.target.innerText = 'Restaurer';
-                    return;
+                if (params.toString()) {
+                    url += `?${params.toString()}`;
                 }
                 
-                alert(`${data.message}\n\nL'application va être rechargée pour appliquer les changements.`);
-                window.location.reload();
-                
-            } catch (error) {
-                console.error('Error restoring backup:', error);
-                alert(`Erreur de restauration: ${error.message}`);
-                event.target.disabled = false;
-                event.target.innerText = 'Restaurer';
-            }
-        }
-        
-        // Format file size
-        function formatFileSize(bytes) {
-            if (bytes === 0) return '0 Bytes';
-            
-            const k = 1024;
-            const sizes = ['Bytes', 'KB', 'MB', 'GB', 'TB'];
-            const i = Math.floor(Math.log(bytes) / Math.log(k));
-            
-            return parseFloat((bytes / Math.pow(k, i)).toFixed(2)) + ' ' + sizes[i];
-        }
-        
-        // Refresh backups button
-        refreshBackupsBtn.addEventListener('click', fetchBackups);
-        
-        // Refresh data button
-        refreshBtn.addEventListener('click', fetchData);
-        
-        // Handle create event form submission
-        document.getElementById('create-event-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const name = document.getElementById('event-name').value;
-            const location = document.getElementById('event-location').value;
-            const startPoint = document.getElementById('event-startPoint').value;
-            const date = document.getElementById('event-date').value;
-            const duration = document.getElementById('event-duration').value;
-            const difficulty = document.getElementById('event-difficulty').value;
-            const description = document.getElementById('event-description').value;
-            
-            // Récupérer les nouveaux champs
-            const effortIPB = document.getElementById('event-effortIPB').value;
-            const technicite = document.getElementById('event-technicite').value;
-            const risques = document.getElementById('event-risques').value;
-            const altitudeMin = document.getElementById('event-altitudeMin').value;
-            const altitudeMax = document.getElementById('event-altitudeMax').value;
-            const denivele = document.getElementById('event-denivele').value;
-            const visiorando = document.getElementById('event-visiorando').value;
-            const distance = document.getElementById('event-distance').value;
-            
-            const messageEl = document.getElementById('create-event-message');
-            
-            try {
-                messageEl.textContent = 'Création de l\'événement en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/events`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token 
-                    },
-                    body: JSON.stringify({ 
-                        name, 
-                        location, 
-                        startPoint, 
-                        date, 
-                        duration: parseInt(duration),
-                        difficulty,
-                        description,
-                        effortIPB: effortIPB ? parseInt(effortIPB) : null,
-                        technicite: technicite ? parseInt(technicite) : null,
-                        risques: risques ? parseInt(risques) : null,
-                        altitudeMin: altitudeMin ? parseInt(altitudeMin) : null,
-                        altitudeMax: altitudeMax ? parseInt(altitudeMax) : null,
-                        denivele: denivele ? parseInt(denivele) : null,
-                        visiorando: visiorando || null,
-                        distance: distance ? parseFloat(distance) : null
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    messageEl.textContent = data.message || 'Erreur de création d\'événement';
-                    messageEl.className = 'error';
-                    return;
-                }
-                
-                messageEl.textContent = 'Événement créé avec succès!';
-                messageEl.className = 'success';
-                
-                // Reset form and refresh events list
-                document.getElementById('create-event-form').reset();
-                
-                // Refresh events data
-                fetchData();
-                
-                // Switch to events tab
-                document.querySelector('.tab[data-tab="events"]').click();
-                
-            } catch (error) {
-                console.error('Create event error:', error);
-                messageEl.textContent = error.message || 'Erreur de connexion au serveur';
-                messageEl.className = 'error';
-            }
-        });
-        
-        // Envoyer une notification pour un événement spécifique
-        async function sendEventNotification(eventId, eventName) {
-            if (!confirm(`Êtes-vous sûr de vouloir envoyer une notification à tous les utilisateurs pour l'événement "${eventName}" ?`)) {
-                return;
-            }
-            
-            try {
-                const button = document.querySelector(`.notify-event-btn[data-event-id="${eventId}"]`);
-                const originalText = button.textContent;
-                button.textContent = 'Envoi en cours...';
-                button.disabled = true;
-                
-                const response = await fetch(`${API_URL}/admin/notify-event/${eventId}`, {
-                    method: 'POST',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    }
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    alert(`Erreur lors de l'envoi des notifications: ${data.message || response.statusText}`);
-                    button.textContent = originalText;
-                    button.disabled = false;
-                    return;
-                }
-                
-                alert(`Notifications envoyées avec succès pour l'événement "${eventName}"`);
-                button.textContent = originalText;
-                button.disabled = false;
-                
-            } catch (error) {
-                console.error('Error sending notifications:', error);
-                alert(`Erreur technique lors de l'envoi des notifications: ${error.message}`);
-                const button = document.querySelector(`.notify-event-btn[data-event-id="${eventId}"]`);
-                if (button) {
-                    button.textContent = 'Envoyer notification';
-                    button.disabled = false;
-                }
-            }
-        }
-        
-        // Test email functionality
-        document.getElementById('send-test-email').addEventListener('click', async () => {
-            const emailInput = document.getElementById('test-email');
-            const email = emailInput.value;
-            const messageEl = document.getElementById('test-email-message');
-            
-            if (!email) {
-                messageEl.textContent = 'Veuillez entrer une adresse email';
-                messageEl.className = 'error';
-                return;
-            }
-            
-            try {
-                messageEl.textContent = 'Envoi en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/auth/test-email`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ email })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    messageEl.textContent = data.message || 'Erreur lors de l\'envoi de l\'email de test';
-                    messageEl.className = 'error';
-                    return;
-                }
-                
-                messageEl.textContent = `Email de test envoyé avec succès! Le code de test est: ${data.codeForTest}`;
-                messageEl.className = 'success';
-                
-                // Pré-remplir le champ de code de vérification avec le code de test
-                document.getElementById('verification-code').value = data.codeForTest;
-                
-            } catch (error) {
-                console.error('Test email error:', error);
-                messageEl.textContent = 'Erreur de connexion au serveur';
-                messageEl.className = 'error';
-            }
-        });
-        
-        // Function to fetch events with filters
-        async function fetchEventsWithFilters(filters = {}) {
-            try {
-                let url = `${API_URL}/events`;
-                
-                // Add filters to URL if provided
-                const queryParams = new URLSearchParams();
-                if (filters.dateFrom) queryParams.append('dateFrom', filters.dateFrom);
-                if (filters.dateTo) queryParams.append('dateTo', filters.dateTo);
-                if (filters.difficulty) queryParams.append('difficulty', filters.difficulty);
-                
-                if (queryParams.toString()) {
-                    url += `?${queryParams.toString()}`;
-                }
-                
-                const response = await fetch(url);
-                
-                if (!response.ok) {
-                    throw new Error('Erreur lors du chargement des événements');
-                }
-                
-                const events = await response.json();
-                displayEvents(events);
-                
-            } catch (error) {
-                console.error('Fetch events error:', error);
-                document.getElementById('events-data').innerHTML = `<div class="error">Erreur de chargement des événements: ${error.message}</div>`;
-            }
-        }
-        
-        // Add event listener for the apply filters button
-        document.getElementById('apply-filters').addEventListener('click', () => {
-            const dateFrom = document.getElementById('filter-dateFrom').value;
-            const dateTo = document.getElementById('filter-dateTo').value;
-            const difficulty = document.getElementById('filter-difficulty').value;
-            
-            fetchEventsWithFilters({ dateFrom, dateTo, difficulty });
-        });
-        
-        // Handle admin privileges form submission
-        document.getElementById('admin-privileges-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('admin-email').value;
-            const role = document.getElementById('admin-role').value;
-            const messageEl = document.getElementById('privileges-message');
-            
-            try {
-                messageEl.textContent = 'Mise à jour des privilèges en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/admin/user/privileges`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ 
-                        email,
-                        role
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    messageEl.textContent = data.message || 'Erreur lors de la mise à jour des privilèges';
-                    messageEl.className = 'error';
-                    return;
-                }
-                
-                messageEl.textContent = 'Privilèges mis à jour avec succès!';
-                messageEl.className = 'success';
-                
-                // Reset form
-                document.getElementById('admin-privileges-form').reset();
-                
-                // Refresh users data
-                fetchData();
-                
-            } catch (error) {
-                console.error('Update privileges error:', error);
-                messageEl.textContent = error.message || 'Erreur de connexion au serveur';
-                messageEl.className = 'error';
-            }
-        });
-        
-        // Admin register form submission
-        document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const firstName = document.getElementById('register-firstName').value;
-            const lastName = document.getElementById('register-lastName').value;
-            const email = document.getElementById('register-email').value;
-            const password = document.getElementById('register-password').value;
-            const messageEl = document.getElementById('register-message');
-            
-            try {
-                messageEl.textContent = 'Création de l\'utilisateur en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/auth/register`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ firstName, lastName, email, password })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    messageEl.textContent = data.message || 'Erreur d\'inscription';
-                    messageEl.className = 'error';
-                    return;
-                }
-                
-                messageEl.textContent = 'Utilisateur créé avec succès! Veuillez vérifier l\'email.';
-                messageEl.className = 'success';
-                
-                // Auto-fill the verification email field
-                document.getElementById('verification-email').value = email;
-                
-                // Reset form
-                document.getElementById('admin-register-form').reset();
-                
-                // Refresh users data
-                fetchData();
-                
-            } catch (error) {
-                console.error('Register error:', error);
-                messageEl.textContent = error.message || 'Erreur de connexion au serveur';
-                messageEl.className = 'error';
-            }
-        });
-        
-        // Admin verification form submission
-        document.getElementById('admin-verification-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const email = document.getElementById('verification-email').value;
-            const code = document.getElementById('verification-code').value;
-            const messageEl = document.getElementById('verification-message');
-            
-            try {
-                messageEl.textContent = 'Vérification en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/auth/verify`, {
-                    method: 'POST',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ email, code })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    messageEl.textContent = data.message || 'Erreur de vérification';
-                    messageEl.className = 'error';
-                    return;
-                }
-                
-                messageEl.textContent = 'Email vérifié avec succès!';
-                messageEl.className = 'success';
-                
-                // Reset form after successful verification
-                setTimeout(() => {
-                    document.getElementById('admin-verification-form').reset();
-                }, 3000);
-                
-                // Refresh users data to show verified status
-                fetchData();
-                
-            } catch (error) {
-                console.error('Verification error:', error);
-                messageEl.textContent = error.message || 'Erreur de connexion au serveur';
-                messageEl.className = 'error';
-            }
-        });
-        
-        // Logout button click handler
-        document.getElementById('logout-btn').addEventListener('click', () => {
-            localStorage.removeItem('token');
-            localStorage.removeItem('userData');
-            window.location.href = '/';
-        });
-        
-        // Fetch an event for editing
-        async function fetchEventForEdit(eventId) {
-            try {
-                const response = await fetch(`${API_URL}/events/${eventId}`, {
+                const response = await fetch(url, {
                     headers: {
                         'x-auth-token': token
                     }
                 });
                 
                 if (!response.ok) {
-                    throw new Error(`Erreur HTTP: ${response.statusText}`);
+                    throw new Error(`Erreur lors du chargement des séjours: ${response.statusText}`);
                 }
                 
-                const event = await response.json();
-                
-                // Show and navigate to the edit tab
-                const editTab = document.querySelector('.tab[data-tab="edit-event"]');
-                editTab.style.display = 'block';
-                editTab.click();
-                
-                // Format date for datetime-local input
-                const eventDate = new Date(event.date);
-                const formattedDate = eventDate.toISOString().slice(0, 16); // Format YYYY-MM-DDTHH:MM
-                
-                // Fill the form fields
-                document.getElementById('edit-event-id').value = event.id;
-                document.getElementById('edit-event-name').value = event.name || '';
-                document.getElementById('edit-event-location').value = event.location || '';
-                document.getElementById('edit-event-startPoint').value = event.startPoint || '';
-                document.getElementById('edit-event-date').value = formattedDate;
-                document.getElementById('edit-event-duration').value = event.duration || '';
-                document.getElementById('edit-event-difficulty').value = event.difficulty || '';
-                document.getElementById('edit-event-description').value = event.description || '';
-                
-                // Technical fields
-                document.getElementById('edit-event-effortIPB').value = event.effortIPB || '';
-                document.getElementById('edit-event-technicite').value = event.technicite || '';
-                document.getElementById('edit-event-risques').value = event.risques || '';
-                document.getElementById('edit-event-altitudeMin').value = event.altitudeMin || '';
-                document.getElementById('edit-event-altitudeMax').value = event.altitudeMax || '';
-                document.getElementById('edit-event-denivele').value = event.denivele || '';
-                document.getElementById('edit-event-visiorando').value = event.visiorando || '';
-                document.getElementById('edit-event-distance').value = event.distance || '';
-                
+                const sejours = await response.json();
+                displaySejours(sejours);
             } catch (error) {
-                console.error('Error fetching event for edit:', error);
-                alert(`Erreur lors de la récupération des données de l'événement: ${error.message}`);
+                console.error('Error fetching sejours:', error);
+                document.getElementById('sejours-data').innerHTML = `<div class="error">${error.message}</div>`;
             }
         }
         
-        // Cancel edit and return to events list
-        document.getElementById('cancel-edit-btn').addEventListener('click', () => {
-            // Hide the edit tab and go back to events tab
-            document.querySelector('.tab[data-tab="edit-event"]').style.display = 'none';
-            document.querySelector('.tab[data-tab="events"]').click();
-        });
-        
-        // Handle edit event form submission
-        document.getElementById('edit-event-form').addEventListener('submit', async (e) => {
-            e.preventDefault();
-            const eventId = document.getElementById('edit-event-id').value;
-            const name = document.getElementById('edit-event-name').value;
-            const location = document.getElementById('edit-event-location').value;
-            const startPoint = document.getElementById('edit-event-startPoint').value;
-            const date = document.getElementById('edit-event-date').value;
-            const duration = document.getElementById('edit-event-duration').value;
-            const difficulty = document.getElementById('edit-event-difficulty').value;
-            const description = document.getElementById('edit-event-description').value;
+        // Afficher les séjours dans un tableau
+        function displaySejours(sejours) {
+            const sejoursData = document.getElementById('sejours-data');
             
-            // Technical fields
-            const effortIPB = document.getElementById('edit-event-effortIPB').value;
-            const technicite = document.getElementById('edit-event-technicite').value;
-            const risques = document.getElementById('edit-event-risques').value;
-            const altitudeMin = document.getElementById('edit-event-altitudeMin').value;
-            const altitudeMax = document.getElementById('edit-event-altitudeMax').value;
-            const denivele = document.getElementById('edit-event-denivele').value;
-            const visiorando = document.getElementById('edit-event-visiorando').value;
-            const distance = document.getElementById('edit-event-distance').value;
-            
-            const messageEl = document.getElementById('edit-event-message');
-            
-            try {
-                messageEl.textContent = 'Mise à jour de l\'événement en cours...';
-                messageEl.className = '';
-                
-                const response = await fetch(`${API_URL}/events/${eventId}`, {
-                    method: 'PUT',
-                    headers: { 
-                        'Content-Type': 'application/json',
-                        'x-auth-token': token
-                    },
-                    body: JSON.stringify({ 
-                        name, 
-                        location, 
-                        startPoint, 
-                        date, 
-                        duration: parseInt(duration),
-                        difficulty,
-                        description,
-                        effortIPB: effortIPB ? parseInt(effortIPB) : null,
-                        technicite: technicite ? parseInt(technicite) : null,
-                        risques: risques ? parseInt(risques) : null,
-                        altitudeMin: altitudeMin ? parseInt(altitudeMin) : null,
-                        altitudeMax: altitudeMax ? parseInt(altitudeMax) : null,
-                        denivele: denivele ? parseInt(denivele) : null,
-                        visiorando: visiorando || null,
-                        distance: distance ? parseFloat(distance) : null
-                    })
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.message || 'Erreur lors de la mise à jour de l\'événement');
-                }
-                
-                messageEl.textContent = 'Événement mis à jour avec succès!';
-                messageEl.className = 'success';
-                
-                // Wait a moment then refresh events list and go back to it
-                setTimeout(() => {
-                    // Hide the edit tab
-                    document.querySelector('.tab[data-tab="edit-event"]').style.display = 'none';
-                    
-                    // Refresh data and show events tab
-                    fetchData();
-                    document.querySelector('.tab[data-tab="events"]').click();
-                }, 1500);
-                
-            } catch (error) {
-                console.error('Error updating event:', error);
-                messageEl.textContent = error.message || 'Erreur serveur lors de la mise à jour';
-                messageEl.className = 'error';
+            if (sejours.length === 0) {
+                sejoursData.innerHTML = '<p>Aucun séjour trouvé.</p>';
+                return;
             }
-        });
-        
-        // Fonction pour afficher la boîte de dialogue modale de changement de mot de passe
-        function showPasswordChangeModal(email) {
-            const modal = document.getElementById('password-modal');
-            const emailElement = document.getElementById('password-modal-email');
-            const userEmailInput = document.getElementById('password-user-email');
             
-            emailElement.textContent = `Utilisateur: ${email}`;
-            userEmailInput.value = email;
+            let html = '<table>';
+            html += '<tr><th>ID</th><th>Titre</th><th>Lieu</th><th>Jours</th><th>Date Début</th><th>Date Fin</th><th>Document</th><th>Date Création</th><th>Actions</th></tr>';
             
-            // Réinitialiser le formulaire et les messages
-            document.getElementById('password-change-form').reset();
-            document.getElementById('password-change-message').textContent = '';
-            document.getElementById('password-change-message').className = '';
-            
-            // Afficher la boîte de dialogue modale
-            modal.style.display = 'block';
-        }
-        
-        // Fermeture de la boîte de dialogue modale
-        document.querySelector('.close-modal').addEventListener('click', () => {
-            console.log('Bouton fermer cliqué');
-            document.getElementById('password-modal').style.display = 'none';
-        });
-        
-        // Supprimer ce gestionnaire d'événements dupliqué
-        // document.getElementById('cancel-password-change').addEventListener('click', () => {
-        //     document.getElementById('password-modal').style.display = 'none';
-        // });
-        
-        // Cliquer à l'extérieur de la boîte de dialogue modale pour la fermer
-        window.addEventListener('click', (event) => {
-            const modal = document.getElementById('password-modal');
-            if (event.target === modal) {
-                modal.style.display = 'none';
-            }
-        });
-        
-        // Gérer la soumission du formulaire de changement de mot de passe
-        document.getElementById('password-change-form').addEventListener('submit', async (e) => {
-            console.log('Formulaire de changement de mot de passe soumis');
-            e.preventDefault();
-            
-            const email = document.getElementById('password-user-email').value;
-            const newPassword = document.getElementById('new-password').value;
-            const confirmPassword = document.getElementById('confirm-password').value;
-            const messageEl = document.getElementById('password-change-message');
-            
-            console.log('Valeurs du formulaire:', { 
-                email, 
-                passwordLength: newPassword.length, 
-                confirmPasswordLength: confirmPassword.length,
-                passwordsMatch: newPassword === confirmPassword
+            sejours.forEach(sejour => {
+                // Formater les dates
+                const dateDebut = sejour.dateDebut ? new Date(sejour.dateDebut).toLocaleDateString() : '-';
+                const dateFin = sejour.dateFin ? new Date(sejour.dateFin).toLocaleDateString() : '-';
+                const createdAt = sejour.createdAt ? new Date(sejour.createdAt).toLocaleString() : '-';
+                
+                // Formater l'affichage du document
+                const documentHtml = sejour.document 
+                    ? `<a href="${API_URL}/sejours/document/${sejour.id}" target="_blank">Télécharger</a>` 
+                    : '-';
+                
+                html += `<tr>
+                    <td>${sejour.id}</td>
+                    <td>${sejour.titre || '-'}</td>
+                    <td>${sejour.lieu || '-'}</td>
+                    <td>${sejour.nbjour || '-'}</td>
+                    <td>${dateDebut}</td>
+                    <td>${dateFin}</td>
+                    <td>${documentHtml}</td>
+                    <td>${createdAt}</td>
+                    <td>
+                        <button class="edit-sejour-btn" data-sejour-id="${sejour.id}">Modifier</button>
+                        <button class="delete-sejour-btn" data-sejour-id="${sejour.id}">Supprimer</button>
+                    </td>
+                </tr>`;
             });
             
-            // Vérifier que les mots de passe correspondent
-            if (newPassword !== confirmPassword) {
-                messageEl.textContent = 'Les mots de passe ne correspondent pas.';
-                messageEl.className = 'error';
+            html += '</table>';
+            sejoursData.innerHTML = html;
+            
+            // Ajouter des gestionnaires d'événements pour les boutons
+            document.querySelectorAll('.edit-sejour-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sejourId = btn.getAttribute('data-sejour-id');
+                    fetchSejourForEdit(sejourId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-sejour-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const sejourId = btn.getAttribute('data-sejour-id');
+                    if (confirm('Êtes-vous sûr de vouloir supprimer ce séjour ?')) {
+                        deleteSejour(sejourId);
+                    }
+                });
+            });
+        }
+        
+        // Récupérer un séjour pour l'édition
+        async function fetchSejourForEdit(sejourId) {
+            try {
+                const response = await fetch(`${API_URL}/sejours/${sejourId}`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors de la récupération du séjour: ${response.statusText}`);
+                }
+                
+                const sejour = await response.json();
+                showSejourModal(sejour);
+            } catch (error) {
+                console.error('Error fetching sejour for edit:', error);
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+        
+        // Afficher la modal de séjour (création ou édition)
+        function showSejourModal(sejour = null) {
+            // Modifier le titre et préparer le formulaire
+            const modalTitle = document.getElementById('sejour-modal-title');
+            const sejourForm = document.getElementById('sejour-form');
+            const sejourId = document.getElementById('sejour-id');
+            const titre = document.getElementById('sejour-titre');
+            const lieu = document.getElementById('sejour-lieu');
+            const nbjour = document.getElementById('sejour-nbjour');
+            const dateDebut = document.getElementById('sejour-dateDebut');
+            const dateFin = document.getElementById('sejour-dateFin');
+            const commentaire = document.getElementById('sejour-commentaire');
+            const currentDocument = document.getElementById('sejour-current-document');
+            
+            if (sejour) {
+                // Mode édition
+                modalTitle.textContent = `Modifier le séjour: ${sejour.titre}`;
+                sejourId.value = sejour.id;
+                titre.value = sejour.titre || '';
+                lieu.value = sejour.lieu || '';
+                nbjour.value = sejour.nbjour || '';
+                dateDebut.value = sejour.dateDebut ? sejour.dateDebut.split('T')[0] : '';
+                dateFin.value = sejour.dateFin ? sejour.dateFin.split('T')[0] : '';
+                commentaire.value = sejour.commentaire || '';
+                
+                // Afficher l'information du document actuel
+                if (sejour.document) {
+                    currentDocument.innerHTML = `Document actuel: <a href="${API_URL}/sejours/document/${sejour.id}" target="_blank">${sejour.document}</a>`;
+                } else {
+                    currentDocument.innerHTML = 'Aucun document attaché';
+                }
+            } else {
+                // Mode création
+                modalTitle.textContent = 'Créer un nouveau séjour';
+                sejourForm.reset();
+                sejourId.value = '';
+                currentDocument.innerHTML = '';
+            }
+            
+            // Afficher la modal
+            document.getElementById('sejour-modal').style.display = 'block';
+        }
+        
+        // Sauvegarder un séjour (création ou mise à jour)
+        async function saveSejour(formData) {
+            try {
+                const sejourId = formData.get('id');
+                const isUpdate = sejourId && sejourId.trim() !== '';
+                
+                // Construire l'URL et la méthode en fonction de l'opération
+                const url = isUpdate ? `${API_URL}/sejours/${sejourId}` : `${API_URL}/sejours`;
+                const method = isUpdate ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method: method,
+                    headers: {
+                        'x-auth-token': token
+                    },
+                    body: formData
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                const result = await response.json();
+                
+                // Fermer la modal et rafraîchir la liste
+                document.getElementById('sejour-modal').style.display = 'none';
+                fetchSejours();
+                
+                return result;
+            } catch (error) {
+                console.error('Error saving sejour:', error);
+                throw error;
+            }
+        }
+        
+        // Supprimer un séjour
+        async function deleteSejour(sejourId) {
+            try {
+                const response = await fetch(`${API_URL}/sejours/${sejourId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                // Rafraîchir la liste après suppression
+                fetchSejours();
+                alert('Séjour supprimé avec succès');
+            } catch (error) {
+                console.error('Error deleting sejour:', error);
+                alert(`Erreur lors de la suppression: ${error.message}`);
+            }
+        }
+        
+        // Gestionnaires d'événements pour les séjours
+        document.addEventListener('DOMContentLoaded', function() {
+            // Bouton pour créer un nouveau séjour
+            const createSejourBtn = document.getElementById('create-sejour-btn');
+            if (createSejourBtn) {
+                createSejourBtn.addEventListener('click', () => showSejourModal());
+            }
+            
+            // Bouton pour fermer la modal
+            const closeSejourModalBtn = document.getElementById('close-sejour-modal');
+            if (closeSejourModalBtn) {
+                closeSejourModalBtn.addEventListener('click', () => {
+                    document.getElementById('sejour-modal').style.display = 'none';
+                });
+            }
+            
+            // Soumettre le formulaire de séjour
+            const sejourForm = document.getElementById('sejour-form');
+            if (sejourForm) {
+                sejourForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    try {
+                        const formData = new FormData();
+                        
+                        // Ajouter les champs du formulaire à FormData
+                        const sejourId = document.getElementById('sejour-id').value;
+                        if (sejourId) {
+                            formData.append('id', sejourId);
+                        }
+                        
+                        formData.append('titre', document.getElementById('sejour-titre').value);
+                        formData.append('lieu', document.getElementById('sejour-lieu').value);
+                        formData.append('nbjour', document.getElementById('sejour-nbjour').value);
+                        formData.append('dateDebut', document.getElementById('sejour-dateDebut').value);
+                        formData.append('dateFin', document.getElementById('sejour-dateFin').value);
+                        formData.append('commentaire', document.getElementById('sejour-commentaire').value);
+                        
+                        // Ajouter le document s'il existe
+                        const documentInput = document.getElementById('sejour-document');
+                        if (documentInput.files.length > 0) {
+                            formData.append('document', documentInput.files[0]);
+                        }
+                        
+                        // Sauvegarder le séjour
+                        const result = await saveSejour(formData);
+                        alert(sejourId ? 'Séjour mis à jour avec succès' : 'Séjour créé avec succès');
+                    } catch (error) {
+                        document.getElementById('sejour-form-message').innerHTML = `
+                            <div class="error">Erreur: ${error.message}</div>
+                        `;
+                    }
+                });
+            }
+            
+            // Filtres de séjours
+            const applySejourFiltersBtn = document.getElementById('apply-sejour-filters');
+            if (applySejourFiltersBtn) {
+                applySejourFiltersBtn.addEventListener('click', () => {
+                    const dateDebut = document.getElementById('filter-sejour-dateDebut').value;
+                    const dateFin = document.getElementById('filter-sejour-dateFin').value;
+                    const lieu = document.getElementById('filter-sejour-lieu').value;
+                    
+                    fetchSejours({ dateDebut, dateFin, lieu });
+                });
+            }
+            
+            // Charger les séjours lorsqu'on accède à l'onglet
+            document.querySelector('.tab[data-tab="sejours"]').addEventListener('click', () => {
+                fetchSejours();
+            });
+            // FIN SEJOURS
+
+            // ACTIVITES
+
+            // Bouton pour créer une nouvelle activité
+            const createActiviteBtn = document.getElementById('create-activite-btn');
+            if (createActiviteBtn) {
+                createActiviteBtn.addEventListener('click', () => showActiviteModal());
+            }
+            
+            // Bouton pour fermer la modal d'activité
+            const closeActiviteModalBtn = document.getElementById('close-activite-modal');
+            if (closeActiviteModalBtn) {
+                closeActiviteModalBtn.addEventListener('click', () => {
+                    document.getElementById('activite-modal').style.display = 'none';
+                });
+            }
+            
+            // Soumettre le formulaire d'activité
+            const activiteForm = document.getElementById('activite-form');
+            if (activiteForm) {
+                activiteForm.addEventListener('submit', async (e) => {
+                    e.preventDefault();
+                    
+                    try {
+                        // Récupérer les données du formulaire
+                        const activiteId = document.getElementById('activite-id').value;
+                        const titre = document.getElementById('activite-titre').value;
+                        const type = document.getElementById('activite-type').value;
+                        const id_reference = document.getElementById('activite-reference').value;
+                        const date_activation = document.getElementById('activite-date').value;
+                        const actif = document.getElementById('activite-actif').checked;
+                        const commentaire = document.getElementById('activite-commentaire').value;
+                        
+                        // Créer l'objet de données
+                        const activiteData = {
+                            titre,
+                            type,
+                            id_reference: id_reference ? parseInt(id_reference) : null,
+                            date_activation,
+                            actif,
+                            commentaire
+                        };
+                        
+                        // Sauvegarder l'activité
+                        let result;
+                        if (activiteId) {
+                            result = await updateActivite(activiteId, activiteData);
+                            alert('Activité mise à jour avec succès');
+                        } else {
+                            result = await createActivite(activiteData);
+                            alert('Activité créée avec succès');
+                        }
+                        
+                        // Fermer la modal et rafraîchir la liste
+                        document.getElementById('activite-modal').style.display = 'none';
+                        fetchActivites();
+                    } catch (error) {
+                        document.getElementById('activite-form-message').innerHTML = `
+                            <div class="error">Erreur: ${error.message}</div>
+                        `;
+                    }
+                });
+            }
+            
+            // Filtres d'activités
+            const applyActiviteFiltersBtn = document.getElementById('apply-activite-filters');
+            if (applyActiviteFiltersBtn) {
+                applyActiviteFiltersBtn.addEventListener('click', () => {
+                    const type = document.getElementById('filter-activite-type').value;
+                    const dateDebut = document.getElementById('filter-activite-date').value;
+                    const actif = document.getElementById('filter-activite-actif').value;
+                    
+                    fetchActivites({ type, dateDebut, actif });
+                });
+            }
+            
+            // Charger les activités lorsqu'on accède à l'onglet
+            document.querySelector('.tab[data-tab="activites"]').addEventListener('click', () => {
+                fetchActivites();
+            });
+        });
+        
+        // Fonctions de gestion des activités
+        async function fetchActivites(filters = {}) {
+            try {
+                // Construire l'URL avec les filtres
+                let url = `${API_URL}/activites`;
+                const params = new URLSearchParams();
+                
+                if (filters.type) params.append('type', filters.type);
+                if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
+                if (filters.actif !== undefined) params.append('actif', filters.actif);
+                
+                if (params.toString()) {
+                    url += `?${params.toString()}`;
+                }
+                
+                const response = await fetch(url, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
+                }
+                
+                const activites = await response.json();
+                displayActivites(activites);
+            } catch (error) {
+                console.error('Error fetching activites:', error);
+                document.getElementById('activites-data').innerHTML = `<div class="error">${error.message}</div>`;
+            }
+        }
+        
+        // Afficher les activités dans un tableau
+        function displayActivites(activites) {
+            const activitesData = document.getElementById('activites-data');
+            
+            if (activites.length === 0) {
+                activitesData.innerHTML = '<p>Aucune activité trouvée.</p>';
                 return;
             }
             
-            try {
-                messageEl.textContent = 'Changement du mot de passe en cours...';
-                messageEl.className = '';
+            let html = '<table>';
+            html += '<tr><th>ID</th><th>Titre</th><th>Type</th><th>Référence</th><th>Date Activation</th><th>Actif</th><th>Date Création</th><th>Actions</th></tr>';
+            
+            activites.forEach(activite => {
+                // Formater les dates
+                const dateActivation = activite.date_activation ? new Date(activite.date_activation).toLocaleDateString() : '-';
+                const createdAt = activite.createdAt ? new Date(activite.createdAt).toLocaleString() : '-';
                 
-                console.log('Envoi de la requête de changement de mot de passe:', {
-                    url: `${API_URL}/auth/change-password`,
-                    method: 'POST',
-                    email: email,
-                    token: token ? token.substring(0, 10) + '...' : 'absent'
+                // Formater l'affichage du statut actif
+                const actifHtml = activite.actif 
+                    ? '<span style="color: green; font-weight: bold;">Oui</span>' 
+                    : '<span style="color: red; font-weight: bold;">Non</span>';
+                
+                html += `<tr>
+                    <td>${activite.id}</td>
+                    <td>${activite.titre || '-'}</td>
+                    <td>${activite.type || '-'}</td>
+                    <td>${activite.id_reference || '-'}</td>
+                    <td>${dateActivation}</td>
+                    <td>${actifHtml}</td>
+                    <td>${createdAt}</td>
+                    <td>
+                        <button class="edit-activite-btn" data-activite-id="${activite.id}">Modifier</button>
+                        <button class="delete-activite-btn" data-activite-id="${activite.id}">Supprimer</button>
+                        <button class="toggle-activite-btn" data-activite-id="${activite.id}">${activite.actif ? 'Désactiver' : 'Activer'}</button>
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            activitesData.innerHTML = html;
+            
+            // Ajouter des gestionnaires d'événements pour les boutons
+            document.querySelectorAll('.edit-activite-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const activiteId = btn.getAttribute('data-activite-id');
+                    fetchActiviteForEdit(activiteId);
+                });
+            });
+            
+            document.querySelectorAll('.delete-activite-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const activiteId = btn.getAttribute('data-activite-id');
+                    if (confirm('Êtes-vous sûr de vouloir supprimer cette activité ?')) {
+                        deleteActivite(activiteId);
+                    }
+                });
+            });
+            
+            document.querySelectorAll('.toggle-activite-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const activiteId = btn.getAttribute('data-activite-id');
+                    toggleActivite(activiteId);
+                });
+            });
+        }
+        
+        // Récupérer une activité pour l'édition
+        async function fetchActiviteForEdit(activiteId) {
+            try {
+                const response = await fetch(`${API_URL}/activites/${activiteId}`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
                 });
                 
-                const response = await fetch(`${API_URL}/auth/change-password`, {
+                if (!response.ok) {
+                    throw new Error(`Erreur lors de la récupération de l'activité: ${response.statusText}`);
+                }
+                
+                const activite = await response.json();
+                showActiviteModal(activite);
+            } catch (error) {
+                console.error('Error fetching activite for edit:', error);
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+        
+        // Créer une nouvelle activité
+        async function createActivite(activiteData) {
+            try {
+                const response = await fetch(`${API_URL}/activites`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
                         'x-auth-token': token
                     },
-                    body: JSON.stringify({
-                        email,
-                        newPassword
-                    })
+                    body: JSON.stringify(activiteData)
                 });
-                
-                console.log('Réponse brute reçue:', {
-                    status: response.status,
-                    statusText: response.statusText,
-                    headers: Object.fromEntries([...response.headers])
-                });
-                
-                const data = await response.json();
-                console.log('Données de réponse:', data);
                 
                 if (!response.ok) {
-                    const errorMsg = `Erreur ${response.status}: ${data.message || 'Erreur lors du changement de mot de passe'}`;
-                    console.error(errorMsg, data);
-                    throw new Error(errorMsg);
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
                 }
                 
-                messageEl.textContent = 'Mot de passe changé avec succès!';
-                messageEl.className = 'success';
-                
-                // Fermer la boîte de dialogue modale après un court délai
-                setTimeout(() => {
-                    document.getElementById('password-modal').style.display = 'none';
-                    // Actualiser les données
-                    fetchData();
-                }, 1500);
-                
+                return await response.json();
             } catch (error) {
-                console.error('Error changing password:', error);
-                messageEl.textContent = error.message || 'Erreur lors du changement de mot de passe';
-                messageEl.className = 'error';
+                console.error('Error creating activite:', error);
+                throw error;
             }
-        });
+        }
         
+        // Mettre à jour une activité existante
+        async function updateActivite(activiteId, activiteData) {
+            try {
+                const response = await fetch(`${API_URL}/activites/${activiteId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify(activiteData)
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                return await response.json();
+            } catch (error) {
+                console.error('Error updating activite:', error);
+                throw error;
+            }
+        }
+        
+        // Supprimer une activité
+        async function deleteActivite(activiteId) {
+            try {
+                const response = await fetch(`${API_URL}/activites/${activiteId}`, {
+                    method: 'DELETE',
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                // Rafraîchir la liste après suppression
+                fetchActivites();
+                alert('Activité supprimée avec succès');
+            } catch (error) {
+                console.error('Error deleting activite:', error);
+                alert(`Erreur lors de la suppression: ${error.message}`);
+            }
+        }
+        
+        // Basculer l'état actif d'une activité
+        async function toggleActivite(activiteId) {
+            try {
+                const response = await fetch(`${API_URL}/activites/${activiteId}/toggle`, {
+                    method: 'PATCH',
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                // Rafraîchir la liste après le basculement
+                fetchActivites();
+                alert('État de l\'activité modifié avec succès');
+            } catch (error) {
+                console.error('Error toggling activite:', error);
+                alert(`Erreur lors du changement d'état: ${error.message}`);
+            }
+        }
+        
+        // Afficher la modal d'activité pour création ou édition
+        function showActiviteModal(activite = null) {
+            // Get modal elements
+            const modal = document.getElementById('activite-modal');
+            const modalTitle = document.getElementById('activite-modal-title');
+            const activiteForm = document.getElementById('activite-form');
+            
+            // Reset form message
+            document.getElementById('activite-form-message').innerHTML = '';
+            
+            // Get form fields
+            const activiteId = document.getElementById('activite-id');
+            const titre = document.getElementById('activite-titre');
+            const type = document.getElementById('activite-type');
+            const id_reference = document.getElementById('activite-reference');
+            const date_activation = document.getElementById('activite-date');
+            const actif = document.getElementById('activite-actif');
+            const commentaire = document.getElementById('activite-commentaire');
+            
+            if (activite) {
+                // Mode édition
+                modalTitle.textContent = `Modifier l'activité: ${activite.titre}`;
+                activiteId.value = activite.id;
+                titre.value = activite.titre || '';
+                type.value = activite.type || '';
+                id_reference.value = activite.id_reference || '';
+                date_activation.value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
+                actif.checked = activite.actif === 1 || activite.actif === true;
+                commentaire.value = activite.commentaire || '';
+            } else {
+                // Mode création
+                modalTitle.textContent = 'Créer une nouvelle activité';
+                activiteForm.reset();
+                activiteId.value = '';
+                actif.checked = true;
+            }
+            
+            // Show modal
+            modal.style.display = 'block';
+        }
+        // FIN ACTIVITES
         // Correction du bouton d'annulation
         document.getElementById('cancel-password-change').addEventListener('click', function() {
             console.log('Bouton annuler cliqué');
@@ -2166,6 +2311,120 @@
                 console.error('Modal NON trouvée dans le DOM!');
             }
         });
+    </script>
+    
+    <script>
+        // Fonction pour charger les options de référence en fonction du type sélectionné
+        async function loadReferenceOptions() {
+            const typeSelect = document.getElementById('activite-type');
+            const referenceSelect = document.getElementById('activite-reference');
+            const selectedType = typeSelect.value;
+            
+            // Vider les options actuelles
+            referenceSelect.innerHTML = '<option value="">Sélectionner une référence</option>';
+            
+            // Si aucun type n'est sélectionné, ne rien faire de plus
+            if (!selectedType) {
+                return;
+            }
+            
+            try {
+                let url = '';
+                
+                // Déterminer quelle API appeler en fonction du type
+                if (selectedType === 'Randonnée') {
+                    url = `${API_URL}/events`;
+                } else if (selectedType === 'Séjour') {
+                    url = `${API_URL}/sejours`;
+                } else {
+                    // Pour le type "Evenement", nous n'avons pas besoin de charger des références
+                    return;
+                }
+                
+                // Faire l'appel API
+                const response = await fetch(url, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des références: ${response.statusText}`);
+                }
+                
+                const references = await response.json();
+                
+                // Ajouter les options au select
+                references.forEach(ref => {
+                    const option = document.createElement('option');
+                    option.value = ref.id;
+                    
+                    // Afficher le nom approprié en fonction du type
+                    if (selectedType === 'Randonnée') {
+                        option.textContent = `${ref.id} - ${ref.name}`;
+                    } else if (selectedType === 'Séjour') {
+                        option.textContent = `${ref.id} - ${ref.titre}`;
+                    }
+                    
+                    referenceSelect.appendChild(option);
+                });
+                
+            } catch (error) {
+                console.error('Erreur lors du chargement des références:', error);
+                document.getElementById('activite-form-message').innerHTML = `
+                    <div class="error">Erreur lors du chargement des références: ${error.message}</div>
+                `;
+            }
+        }
+        
+        // Afficher la modal d'activité pour création ou édition
+        function showActiviteModal(activite = null) {
+            // Get modal elements
+            const modal = document.getElementById('activite-modal');
+            const modalTitle = document.getElementById('activite-modal-title');
+            const activiteForm = document.getElementById('activite-form');
+            
+            // Reset form message
+            document.getElementById('activite-form-message').innerHTML = '';
+            
+            // Get form fields
+            const activiteId = document.getElementById('activite-id');
+            const titre = document.getElementById('activite-titre');
+            const type = document.getElementById('activite-type');
+            const id_reference = document.getElementById('activite-reference');
+            const date_activation = document.getElementById('activite-date');
+            const actif = document.getElementById('activite-actif');
+            const commentaire = document.getElementById('activite-commentaire');
+            
+            if (activite) {
+                // Mode édition
+                modalTitle.textContent = `Modifier l'activité: ${activite.titre}`;
+                activiteId.value = activite.id;
+                titre.value = activite.titre || '';
+                type.value = activite.type || '';
+                
+                // Charger les références en fonction du type
+                if (activite.type) {
+                    loadReferenceOptions().then(() => {
+                        // Une fois les références chargées, définir la valeur
+                        id_reference.value = activite.id_reference || '';
+                    });
+                }
+                
+                date_activation.value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
+                actif.checked = activite.actif === 1 || activite.actif === true;
+                commentaire.value = activite.commentaire || '';
+            } else {
+                // Mode création
+                modalTitle.textContent = 'Créer une nouvelle activité';
+                activiteForm.reset();
+                activiteId.value = '';
+                actif.checked = true;
+            }
+            
+            // Show modal
+            modal.style.display = 'block';
+        }
     </script>
 </body>
 </html> 
