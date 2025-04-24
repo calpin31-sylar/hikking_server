@@ -9,46 +9,41 @@ const db = require('../db');
 // @access  Public
 router.get('/', async (req, res) => {
   try {
-    // Paramètres de filtrage optionnels
-    const { type, actif, dateDebut, dateFin } = req.query;
-    
-    // Construction de la requête SQL avec filtres optionnels
-    let sql = 'SELECT * FROM activite';
+    let query = 'SELECT * FROM activite WHERE 1=1';
     const params = [];
-    const whereClauses = [];
-    
-    if (type) {
-      whereClauses.push('type = ?');
-      params.push(type);
+
+    // Filtrage par actif
+    if (req.query.actif !== undefined) {
+      const actifValue = req.query.actif === 'true' ? 1 : 0;
+      query += ' AND actif = ?';
+      params.push(actifValue);
     }
-    
-    if (actif !== undefined) {
-      whereClauses.push('actif = ?');
-      params.push(actif === 'true' || actif === '1' ? 1 : 0);
+
+    // Filtrage par type
+    if (req.query.type) {
+      query += ' AND type = ?';
+      params.push(req.query.type);
     }
-    
-    if (dateDebut) {
-      whereClauses.push('date_activation >= ?');
-      params.push(dateDebut);
+
+    // Filtrage par date d'activation
+    if (req.query.dateFrom) {
+      query += ' AND date_activation >= ?';
+      params.push(req.query.dateFrom);
     }
-    
-    if (dateFin) {
-      whereClauses.push('date_activation <= ?');
-      params.push(dateFin);
+
+    if (req.query.dateTo) {
+      query += ' AND date_activation <= ?';
+      params.push(req.query.dateTo);
     }
-    
-    if (whereClauses.length > 0) {
-      sql += ' WHERE ' + whereClauses.join(' AND ');
-    }
-    
-    // Ajouter un tri par date d'activation
-    sql += ' ORDER BY date_activation DESC';
-    
-    const activites = await db.getAllWithTimeout(sql, params);
+
+    // Ajout de l'ordre
+    query += ' ORDER BY date_activation DESC, createdAt DESC';
+
+    const activites = await db.getAllWithTimeout(query, params);
     res.json(activites);
   } catch (error) {
-    console.error('Erreur lors de la récupération des activités:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error fetching activites:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des activités' });
   }
 });
 
@@ -57,10 +52,7 @@ router.get('/', async (req, res) => {
 // @access  Public
 router.get('/:id', async (req, res) => {
   try {
-    const activite = await db.getOneWithTimeout(
-      'SELECT * FROM activite WHERE id = ?',
-      [req.params.id]
-    );
+    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [req.params.id]);
     
     if (!activite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
@@ -68,8 +60,8 @@ router.get('/:id', async (req, res) => {
     
     res.json(activite);
   } catch (error) {
-    console.error('Erreur lors de la récupération de l\'activité:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error fetching activite by id:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération de l\'activité' });
   }
 });
 
@@ -78,15 +70,11 @@ router.get('/:id', async (req, res) => {
 // @access  Public
 router.get('/type/:type', async (req, res) => {
   try {
-    const activites = await db.getAllWithTimeout(
-      'SELECT * FROM activite WHERE type = ? ORDER BY date_activation DESC',
-      [req.params.type]
-    );
-    
+    const activites = await db.all('SELECT * FROM activite WHERE type = ? ORDER BY date_activation DESC, createdAt DESC', [req.params.type]);
     res.json(activites);
   } catch (error) {
-    console.error('Erreur lors de la récupération des activités par type:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error fetching activites by type:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des activités par type' });
   }
 });
 
@@ -95,15 +83,14 @@ router.get('/type/:type', async (req, res) => {
 // @access  Public
 router.get('/reference/:type/:id', async (req, res) => {
   try {
-    const activites = await db.getAllWithTimeout(
-      'SELECT * FROM activite WHERE type = ? AND id_reference = ? ORDER BY date_activation DESC',
+    const activites = await db.all(
+      'SELECT * FROM activite WHERE type = ? AND id_reference = ? ORDER BY date_activation DESC, createdAt DESC', 
       [req.params.type, req.params.id]
     );
-    
     res.json(activites);
   } catch (error) {
-    console.error('Erreur lors de la récupération des activités par référence:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error fetching activites by reference:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des activités par référence' });
   }
 });
 
@@ -112,34 +99,41 @@ router.get('/reference/:type/:id', async (req, res) => {
 // @access  Private (Admin only)
 router.post('/', [auth, adminAuth], async (req, res) => {
   try {
-    const { titre, actif, date_activation, commentaire, type, id_reference } = req.body;
-    
+    const { titre, type, date_activation, commentaire, id_reference, actif } = req.body;
+
     // Validation des données
-    if (!titre) {
-      return res.status(400).json({ message: 'Le titre de l\'activité est requis' });
+    if (!titre || !type) {
+      return res.status(400).json({ message: 'Le titre et le type sont requis' });
     }
-    
-    const isActif = actif === true || actif === 'true' || actif === 1 || actif === '1';
-    
-    const result = await db.runWithTimeout(
-      `INSERT INTO activite (titre, actif, date_activation, commentaire, type, id_reference, createdBy, updatedAt)
-       VALUES (?, ?, ?, ?, ?, ?, ?, datetime('now'))`,
-      [titre, isActif ? 1 : 0, date_activation, commentaire, type, id_reference, req.user.id]
+
+    // Valider que le type est un des types autorisés
+    const validTypes = ['Générale', 'Evenement', 'Séjour'];
+    if (!validTypes.includes(type)) {
+      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Générale, Evenement, Séjour' });
+    }
+
+    // Insérer l'activité dans la base de données
+    const result = await db.run(
+      `INSERT INTO activite (titre, type, date_activation, commentaire, id_reference, actif, createdAt, createdBy) 
+       VALUES (?, ?, ?, ?, ?, ?, datetime('now'), ?)`,
+      [
+        titre, 
+        type, 
+        date_activation || null, 
+        commentaire || '', 
+        id_reference || null, 
+        actif === false ? 0 : 1, 
+        req.user.id
+      ]
     );
+
+    // Récupérer l'activité créée pour la renvoyer dans la réponse
+    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [result.lastID]);
     
-    res.status(201).json({
-      id: result.lastID,
-      titre,
-      actif: isActif,
-      date_activation,
-      commentaire,
-      type,
-      id_reference,
-      createdBy: req.user.id
-    });
+    res.status(201).json(activite);
   } catch (error) {
-    console.error('Erreur lors de la création de l\'activité:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error creating activite:', error);
+    res.status(500).json({ message: 'Erreur lors de la création de l\'activité' });
   }
 });
 
@@ -148,41 +142,49 @@ router.post('/', [auth, adminAuth], async (req, res) => {
 // @access  Private (Admin only)
 router.put('/:id', [auth, adminAuth], async (req, res) => {
   try {
-    const { titre, actif, date_activation, commentaire, type, id_reference } = req.body;
-    const activiteId = req.params.id;
-    
-    // Vérifier si l'activité existe
-    const existingActivite = await db.getOneWithTimeout(
-      'SELECT id FROM activite WHERE id = ?',
-      [activiteId]
-    );
-    
+    const { titre, type, date_activation, commentaire, id_reference, actif } = req.body;
+    const { id } = req.params;
+
+    // Vérifier que l'activité existe
+    const existingActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
     if (!existingActivite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
-    
-    const isActif = actif === true || actif === 'true' || actif === 1 || actif === '1';
-    
-    await db.runWithTimeout(
+
+    // Validation des données
+    if (!titre || !type) {
+      return res.status(400).json({ message: 'Le titre et le type sont requis' });
+    }
+
+    // Valider que le type est un des types autorisés
+    const validTypes = ['Générale', 'Evenement', 'Séjour'];
+    if (!validTypes.includes(type)) {
+      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Générale, Evenement, Séjour' });
+    }
+
+    // Mettre à jour l'activité
+    await db.run(
       `UPDATE activite 
-       SET titre = ?, actif = ?, date_activation = ?, 
-           commentaire = ?, type = ?, id_reference = ?, updatedAt = datetime('now')
+       SET titre = ?, type = ?, date_activation = ?, commentaire = ?, id_reference = ?, actif = ?, updatedAt = datetime('now')
        WHERE id = ?`,
-      [titre, isActif ? 1 : 0, date_activation, commentaire, type, id_reference, activiteId]
+      [
+        titre, 
+        type, 
+        date_activation || null, 
+        commentaire || '', 
+        id_reference || null, 
+        actif === false ? 0 : 1, 
+        id
+      ]
     );
+
+    // Récupérer l'activité mise à jour
+    const updatedActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
     
-    res.json({
-      id: parseInt(activiteId),
-      titre,
-      actif: isActif,
-      date_activation,
-      commentaire,
-      type,
-      id_reference
-    });
+    res.json(updatedActivite);
   } catch (error) {
-    console.error('Erreur lors de la mise à jour de l\'activité:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error updating activite:', error);
+    res.status(500).json({ message: 'Erreur lors de la mise à jour de l\'activité' });
   }
 });
 
@@ -191,33 +193,33 @@ router.put('/:id', [auth, adminAuth], async (req, res) => {
 // @access  Private (Admin only)
 router.patch('/:id/toggle', [auth, adminAuth], async (req, res) => {
   try {
-    const activiteId = req.params.id;
-    
-    // Récupérer l'état actuel
-    const activite = await db.getOneWithTimeout(
-      'SELECT actif FROM activite WHERE id = ?',
-      [activiteId]
-    );
-    
-    if (!activite) {
+    const { id } = req.params;
+
+    // Vérifier que l'activité existe
+    const existingActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!existingActivite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
+
+    // Inverser le statut actif
+    const newActif = existingActivite.actif === 0 ? 1 : 0;
     
-    // Inverser l'état actif
-    const newState = activite.actif === 1 ? 0 : 1;
-    
-    await db.runWithTimeout(
+    // Mettre à jour l'activité
+    await db.run(
       'UPDATE activite SET actif = ?, updatedAt = datetime(\'now\') WHERE id = ?',
-      [newState, activiteId]
+      [newActif, id]
     );
+
+    // Récupérer l'activité mise à jour
+    const updatedActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
     
-    res.json({
-      id: parseInt(activiteId),
-      actif: newState === 1
+    res.json({ 
+      message: newActif === 1 ? 'Activité activée' : 'Activité désactivée',
+      activite: updatedActivite
     });
   } catch (error) {
-    console.error('Erreur lors du basculement de l\'état de l\'activité:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error toggling activite:', error);
+    res.status(500).json({ message: 'Erreur lors de la modification du statut de l\'activité' });
   }
 });
 
@@ -226,28 +228,184 @@ router.patch('/:id/toggle', [auth, adminAuth], async (req, res) => {
 // @access  Private (Admin only)
 router.delete('/:id', [auth, adminAuth], async (req, res) => {
   try {
-    const activiteId = req.params.id;
-    
-    // Vérifier si l'activité existe
-    const activite = await db.getOneWithTimeout(
-      'SELECT id FROM activite WHERE id = ?',
-      [activiteId]
-    );
-    
-    if (!activite) {
+    const { id } = req.params;
+
+    // Vérifier que l'activité existe
+    const existingActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!existingActivite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
+
+    // Supprimer les inscriptions à cette activité
+    await db.run('DELETE FROM activite_user WHERE activiteId = ?', [id]);
     
     // Supprimer l'activité
-    await db.runWithTimeout(
-      'DELETE FROM activite WHERE id = ?',
-      [activiteId]
-    );
+    await db.run('DELETE FROM activite WHERE id = ?', [id]);
     
     res.json({ message: 'Activité supprimée avec succès' });
   } catch (error) {
-    console.error('Erreur lors de la suppression de l\'activité:', error);
-    res.status(500).json({ message: 'Erreur serveur' });
+    console.error('Error deleting activite:', error);
+    res.status(500).json({ message: 'Erreur lors de la suppression de l\'activité' });
+  }
+});
+
+// POST s'inscrire à une activité
+// POST /api/activites/:id/register
+// Requiert une authentification utilisateur
+router.post('/:id/register', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    // Vérifier que l'activité existe et est active
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ? AND actif = 1', [id]);
+    if (!activite) {
+      return res.status(404).json({ message: 'Activité non trouvée ou inactive' });
+    }
+    
+    // Vérifier si l'utilisateur est déjà inscrit
+    const existingRegistration = await db.getOneWithTimeout(
+      'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
+      [id, userId]
+    );
+    
+    if (existingRegistration) {
+      if (existingRegistration.status === 'registered') {
+        return res.status(400).json({ message: 'Vous êtes déjà inscrit à cette activité: activite id:' + id + ' userid: ' + userId });
+      } else {
+        const update_sql = 'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?';
+        const params = ['registered', id, userId];
+        db.run(update_sql, params, function(err) {
+          if (err) {
+            console.error('Error registering to activite:', err);
+            return res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
+          } else {
+            res.status(201).json({ message: 'Inscription réussie', registered: true });
+          }
+        });
+      }
+    } else {
+      const insert_sql = 'INSERT INTO participants (eventId, userId, status, registeredAt) VALUES (?, ?, ?, datetime(\'now\'))';
+      const params = [id, userId, 'registered'];
+      db.run(insert_sql, params, function(err) {
+        if (err) {
+          console.error('Error registering to activite:', err);
+          return res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
+        } else {
+          res.status(201).json({ message: 'Inscription réussie', registered: true });
+        }
+      });
+    }
+
+    // Inscrire l'utilisateur
+    const sql = 'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?';
+    const params = ['registered', req.params.id, req.user.id];
+    db.run(sql, params, function(err) {
+      if (err) {
+        console.error('Error registering to activite:', err);
+        return res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
+      } else {
+        res.status(201).json({ message: 'Inscription réussie', registered: true });
+      }
+    });
+
+   
+  } catch (error) {
+    console.error('Error registering to activite:', error);
+    res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
+  }
+});
+
+// POST se désinscrire d'une activité
+// POST /api/activites/:id/unregister
+// Requiert une authentification utilisateur
+router.post('/:id/unregister', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    // Vérifier que l'inscription existe
+    const existingRegistration = await db.get(
+      'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
+      [id, userId]
+    );
+
+    if (!existingRegistration) {
+      return res.status(404).json({ message: 'Vous n\'êtes pas inscrit à cette activité' });
+    }
+
+    // Supprimer l'inscription
+    await db.run(
+     'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?',
+      ['registered', req.params.id, req.user.id]
+    );
+
+    res.json({ message: 'Désinscription réussie', registered: false });
+  } catch (error) {
+    console.error('Error unregistering from activite:', error);
+    res.status(500).json({ message: 'Erreur lors de la désinscription de l\'activité' });
+  }
+});
+
+// GET vérifier si l'utilisateur est inscrit à une activité
+// GET /api/activites/:id/registration
+// Requiert une authentification utilisateur
+router.get('/:id/registration', auth, async (req, res) => {
+  try {
+    const { id } = req.params;
+    const userId = req.user.id;
+
+    // Vérifier si l'activité existe
+    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!activite) {
+      return res.status(404).json({ message: 'Activité non trouvée' });
+    }
+
+    // Vérifier si l'utilisateur est inscrit
+    const registration = await db.get(
+      'SELECT * FROM activite_user WHERE activiteId = ? AND userId = ?',
+      [id, userId]
+    );
+
+    if (registration) {
+      res.json({ registered: true, registeredAt: registration.registeredAt });
+    } else {
+      res.json({ registered: false });
+    }
+  } catch (error) {
+    console.error('Error checking registration status:', error);
+    res.status(500).json({ message: 'Erreur lors de la vérification de l\'inscription' });
+  }
+});
+
+// GET obtenir les participants à une activité
+// GET /api/activites/:id/participants
+// Requiert une authentification admin
+router.get('/:id/participants', adminAuth, async (req, res) => {
+  try {
+    const { id } = req.params;
+
+    // Vérifier que l'activité existe
+    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!activite) {
+      return res.status(404).json({ message: 'Activité non trouvée' });
+    }
+
+    // Récupérer les participants
+    const participants = await db.all(
+      `SELECT u.id, u.firstName, u.lastName, u.email, u.profilePicture, 
+              au.registeredAt
+       FROM activite_user au
+       JOIN users u ON au.userId = u.id
+       WHERE au.activiteId = ?
+       ORDER BY au.registeredAt DESC`,
+      [id]
+    );
+
+    res.json(participants);
+  } catch (error) {
+    console.error('Error fetching participants:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des participants' });
   }
 });
 

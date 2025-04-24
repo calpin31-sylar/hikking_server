@@ -439,7 +439,7 @@
             <label for="event-description">Description:</label><br/>
             <textarea id="event-description" placeholder="Description" rows="4" cols="150"></textarea><br/>
             
-
+            
             <div style="display: flex; flex-wrap: wrap; gap: 10px; margin-bottom: 20px; background-color: #f5f5f5; padding: 15px; border-radius: 8px;">
                 <h3 style="width: 100%; margin-top: 0; margin-bottom: 10px;">Informations techniques</h3>
                 
@@ -739,7 +739,7 @@
                             </select>
                             
                             <label for="activite-reference">ID de référence:</label>
-                            <select id="activite-reference" style="width: 100%; margin-bottom: 10px;">
+                            <select id="activite-reference" style="width: 100%; margin-bottom: 10px;" onchange="updateTitreFromReference()">
                                 <option value="">Sélectionner une référence</option>
                             </select>
                         </div>
@@ -873,8 +873,8 @@
                 if ((tab.dataset.tab === 'debug' || tab.dataset.tab === 'backup')) {
                     const isSuperAdmin = await checkSuperAdmin();
                     if (!isSuperAdmin) {
-                        alert('Cet onglet est réservé aux super administrateurs.');
-                        return;
+                    alert('Cet onglet est réservé aux super administrateurs.');
+                    return;
                     }
                 }
                 
@@ -937,7 +937,10 @@
                 });
             }
         }
-        
+            // Charger les Users lorsqu'on accède à l'onglet
+            document.querySelector('.tab[data-tab="users"]').addEventListener('click', () => {
+                fetchData();
+            });
         // Display users in a table
         function displayUsers(users) {
             const usersData = document.getElementById('users-data');
@@ -1144,14 +1147,14 @@
         async function checkSuperAdmin() {
             try {
                 // Essayer d'abord avec les données mises en cache
-                const userInfoString = localStorage.getItem('userInfo');
+            const userInfoString = localStorage.getItem('userInfo');
                 if (userInfoString) {
-                    try {
-                        const userInfo = JSON.parse(userInfoString);
+            try {
+                const userInfo = JSON.parse(userInfoString);
                         if (userInfo.superAdmin === true) {
                             return true;
                         }
-                    } catch (error) {
+            } catch (error) {
                         console.error('Error parsing user info from localStorage:', error);
                     }
                 }
@@ -1497,7 +1500,7 @@
                                 <span class="file-size">${(backup.size / (1024 * 1024)).toFixed(2)} MB</span>
                             </div>
                             <div>
-                                <button class="restore-btn" data-filename="${backup.filename}">Restaurer</button>
+                            <button class="restore-btn" data-filename="${backup.filename}">Restaurer</button>
                                 <button class="download-backup-btn" data-filename="${backup.filename}">Télécharger</button>
                             </div>
                         </li>
@@ -1702,7 +1705,7 @@
                 
                 const response = await fetch(url, {
                     method: method,
-                    headers: {
+                    headers: { 
                         'x-auth-token': token
                     },
                     body: formData
@@ -1770,7 +1773,7 @@
             const sejourForm = document.getElementById('sejour-form');
             if (sejourForm) {
                 sejourForm.addEventListener('submit', async (e) => {
-                    e.preventDefault();
+            e.preventDefault();
                     
                     try {
                         const formData = new FormData();
@@ -1797,7 +1800,7 @@
                         // Sauvegarder le séjour
                         const result = await saveSejour(formData);
                         alert(sejourId ? 'Séjour mis à jour avec succès' : 'Séjour créé avec succès');
-                    } catch (error) {
+            } catch (error) {
                         document.getElementById('sejour-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
@@ -1878,7 +1881,7 @@
                         // Fermer la modal et rafraîchir la liste
                         document.getElementById('activite-modal').style.display = 'none';
                         fetchActivites();
-                    } catch (error) {
+            } catch (error) {
                         document.getElementById('activite-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
@@ -1912,15 +1915,17 @@
                 const params = new URLSearchParams();
                 
                 if (filters.type) params.append('type', filters.type);
-                if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
+                if (filters.dateDebut) params.append('dateFrom', filters.dateDebut);
                 if (filters.actif !== undefined) params.append('actif', filters.actif);
                 
                 if (params.toString()) {
                     url += `?${params.toString()}`;
                 }
                 
+                console.log("URL de la requête activités:", url);
+                
                 const response = await fetch(url, {
-                    headers: {
+                    headers: { 
                         'x-auth-token': token
                     }
                 });
@@ -1929,7 +1934,12 @@
                     throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
                 }
                 
-                const activites = await response.json();
+                const data = await response.json();
+                console.log("Données reçues:", data);
+                
+                // S'assurer que les données sont un tableau
+                const activites = Array.isArray(data) ? data : [];
+                
                 displayActivites(activites);
             } catch (error) {
                 console.error('Error fetching activites:', error);
@@ -1941,11 +1951,23 @@
         function displayActivites(activites) {
             const activitesData = document.getElementById('activites-data');
             
+            // Vérifier si activites est un tableau
+            if (!activites) {
+                activitesData.innerHTML = '<p class="error">Erreur: données non reçues</p>';
+                return;
+            }
+            
+            if (!Array.isArray(activites)) {
+                console.error('Les activités reçues ne sont pas un tableau:', activites);
+                activitesData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
+                return;
+            }
+            
             if (activites.length === 0) {
                 activitesData.innerHTML = '<p>Aucune activité trouvée.</p>';
                 return;
             }
-            
+                
             let html = '<table>';
             html += '<tr><th>ID</th><th>Titre</th><th>Type</th><th>Référence</th><th>Date Activation</th><th>Actif</th><th>Date Création</th><th>Actions</th></tr>';
             
@@ -2053,7 +2075,7 @@
             try {
                 const response = await fetch(`${API_URL}/activites/${activiteId}`, {
                     method: 'PUT',
-                    headers: {
+                    headers: { 
                         'Content-Type': 'application/json',
                         'x-auth-token': token
                     },
@@ -2145,7 +2167,15 @@
                 activiteId.value = activite.id;
                 titre.value = activite.titre || '';
                 type.value = activite.type || '';
-                id_reference.value = activite.id_reference || '';
+                
+                // Charger les références en fonction du type
+                if (activite.type) {
+                    loadReferenceOptions().then(() => {
+                        // Une fois les références chargées, définir la valeur
+                        id_reference.value = activite.id_reference || '';
+                    });
+                }
+                
                 date_activation.value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
                 actif.checked = activite.actif === 1 || activite.actif === true;
                 commentaire.value = activite.commentaire || '';
@@ -2322,6 +2352,8 @@
             
             // Vider les options actuelles
             referenceSelect.innerHTML = '<option value="">Sélectionner une référence</option>';
+            // Réinitialiser l'attribut de données des références
+            referenceSelect.dataset.references = JSON.stringify([]);
             
             // Si aucun type n'est sélectionné, ne rien faire de plus
             if (!selectedType) {
@@ -2354,6 +2386,9 @@
                 
                 const references = await response.json();
                 
+                // Stocker les références complètes dans un attribut de données
+                referenceSelect.dataset.references = JSON.stringify(references);
+                
                 // Ajouter les options au select
                 references.forEach(ref => {
                     const option = document.createElement('option');
@@ -2377,53 +2412,40 @@
             }
         }
         
-        // Afficher la modal d'activité pour création ou édition
-        function showActiviteModal(activite = null) {
-            // Get modal elements
-            const modal = document.getElementById('activite-modal');
-            const modalTitle = document.getElementById('activite-modal-title');
-            const activiteForm = document.getElementById('activite-form');
+        // Fonction pour mettre à jour le titre de l'activité en fonction de la référence sélectionnée
+        function updateTitreFromReference() {
+            const typeSelect = document.getElementById('activite-type');
+            const referenceSelect = document.getElementById('activite-reference');
+            const titreInput = document.getElementById('activite-titre');
             
-            // Reset form message
-            document.getElementById('activite-form-message').innerHTML = '';
+            const selectedType = typeSelect.value;
+            const selectedId = referenceSelect.value;
             
-            // Get form fields
-            const activiteId = document.getElementById('activite-id');
-            const titre = document.getElementById('activite-titre');
-            const type = document.getElementById('activite-type');
-            const id_reference = document.getElementById('activite-reference');
-            const date_activation = document.getElementById('activite-date');
-            const actif = document.getElementById('activite-actif');
-            const commentaire = document.getElementById('activite-commentaire');
-            
-            if (activite) {
-                // Mode édition
-                modalTitle.textContent = `Modifier l'activité: ${activite.titre}`;
-                activiteId.value = activite.id;
-                titre.value = activite.titre || '';
-                type.value = activite.type || '';
-                
-                // Charger les références en fonction du type
-                if (activite.type) {
-                    loadReferenceOptions().then(() => {
-                        // Une fois les références chargées, définir la valeur
-                        id_reference.value = activite.id_reference || '';
-                    });
-                }
-                
-                date_activation.value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
-                actif.checked = activite.actif === 1 || activite.actif === true;
-                commentaire.value = activite.commentaire || '';
-            } else {
-                // Mode création
-                modalTitle.textContent = 'Créer une nouvelle activité';
-                activiteForm.reset();
-                activiteId.value = '';
-                actif.checked = true;
+            // Si aucune référence n'est sélectionnée, ne rien faire
+            if (!selectedId) {
+                return;
             }
             
-            // Show modal
-            modal.style.display = 'block';
+            try {
+                // Récupérer les données des références stockées
+                const references = JSON.parse(referenceSelect.dataset.references || '[]');
+                
+                // Trouver la référence sélectionnée
+                const selectedRef = references.find(ref => ref.id.toString() === selectedId.toString());
+                
+                if (selectedRef) {
+                    // Mettre à jour le titre en fonction du type
+                    if (selectedType === 'Randonnée') {
+                        titreInput.value = `Activité - ${selectedRef.name}`;
+                    } else if (selectedType === 'Séjour') {
+                        titreInput.value = `Activité - ${selectedRef.titre}`;
+                    } else if (selectedType === 'Evenement') {
+                        titreInput.value = `Événement ${selectedId}`;
+                    }
+                }
+            } catch (error) {
+                console.error('Erreur lors de la mise à jour du titre:', error);
+            }
         }
     </script>
 </body>

@@ -85,19 +85,19 @@ router.post('/profile-picture', auth, upload.single('profilePicture'), async (re
   }
 });
 
-// @route   GET /api/users/events
-// @desc    Get events for the authenticated user
+// @route   GET /api/users/activities
+// @desc    Get activities for the authenticated user
 // @access  Private
-router.get('/events', auth, async (req, res) => {
+router.get('/activities', auth, async (req, res) => {
   try {
-    console.log('DEBUG: Récupération des événements pour userId:', req.user.id);
+    console.log('DEBUG: Récupération des activités pour userId:', req.user.id);
     
     // Récupérer les participations de l'utilisateur
-    const sql = `SELECT p.*, e.name, e.location, e.startPoint, e.date, e.duration, e.difficulty, e.description
+    const sql = `SELECT p.*, a.titre, a.type, a.id_reference
                 FROM participants p
-                JOIN events e ON p.eventId = e.id
+                JOIN activite a ON p.eventId = a.id
                 WHERE p.userId = ?
-                ORDER BY e.date ASC`;
+                ORDER BY a.date_activation ASC`;
                 
     db.all(sql, [req.user.id], (err, rows) => {
       if (err) {
