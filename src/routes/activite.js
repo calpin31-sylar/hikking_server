@@ -292,24 +292,12 @@ router.post('/:id/register', auth, async (req, res) => {
           console.error('Error registering to activite:', err);
           return res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
         } else {
-          res.status(201).json({ message: 'Inscription réussie', registered: true });
+          return res.status(201).json({ message: 'Inscription réussie' });
         }
       });
     }
 
-    // Inscrire l'utilisateur
-    const sql = 'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?';
-    const params = ['registered', req.params.id, req.user.id];
-    db.run(sql, params, function(err) {
-      if (err) {
-        console.error('Error registering to activite:', err);
-        return res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
-      } else {
-        res.status(201).json({ message: 'Inscription réussie', registered: true });
-      }
-    });
-
-   
+       
   } catch (error) {
     console.error('Error registering to activite:', error);
     res.status(500).json({ message: 'Erreur lors de l\'inscription à l\'activité' });
@@ -356,15 +344,15 @@ router.get('/:id/registration', auth, async (req, res) => {
     const userId = req.user.id;
 
     // Vérifier si l'activité existe
-    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
     if (!activite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
 
     // Vérifier si l'utilisateur est inscrit
-    const registration = await db.get(
-      'SELECT * FROM activite_user WHERE activiteId = ? AND userId = ?',
-      [id, userId]
+    const registration = await db.getOneWithTimeout(
+      'SELECT * FROM participants WHERE eventId = ? AND userId = ? AND status = ?',
+      [id, userId, 'registered']
     );
 
     if (registration) {

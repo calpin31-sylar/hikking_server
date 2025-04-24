@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administration Base de Données</title>
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -13,31 +15,68 @@
             color: #333;
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
+            background-color: #f8f9fa;
         }
+        
+        /* Arrière-plan montagne */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.8;
+            filter: brightness(0.7);
+        }
+        
         h1 {
-            color: #2c3e50;
+            color: #ffffff;
             text-align: center;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
         }
         .tabs {
             display: flex;
             margin-bottom: 20px;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid rgba(221, 221, 221, 0.8);
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 5px 5px 0;
+            border-radius: 8px 8px 0 0;
+            backdrop-filter: blur(5px);
         }
         .tab {
             padding: 10px 20px;
             cursor: pointer;
-            background-color: #f9f9f9;
+            background-color: rgba(249, 249, 249, 0.8);
             border: 1px solid #ddd;
             border-bottom: none;
             margin-right: 5px;
             border-radius: 5px 5px 0 0;
+            transition: all 0.3s ease;
+        }
+        .tab:hover {
+            background-color: rgba(52, 152, 219, 0.1);
         }
         .tab.active {
-            background-color: #3498db;
+            background-color: rgba(41, 128, 185, 0.9);
             color: white;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
         }
         .tab-content {
             display: none;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(5px);
         }
         .tab-content.active {
             display: block;
@@ -46,6 +85,10 @@
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
         }
         th, td {
             padding: 10px;
@@ -53,11 +96,11 @@
             text-align: left;
         }
         th {
-            background-color: #f2f2f2;
+            background-color: rgba(242, 242, 242, 0.95);
             font-weight: bold;
         }
         tr:nth-child(even) {
-            background-color: #f9f9f9;
+            background-color: rgba(249, 249, 249, 0.95);
         }
         .error {
             color: red;
@@ -75,45 +118,59 @@
             margin-bottom: 20px;
         }
         .refresh-btn, .test-btn {
-            background-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.9);
             color: white;
             border: none;
             padding: 10px 15px;
             border-radius: 4px;
             cursor: pointer;
             margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .test-btn {
-            background-color: #e74c3c;
+            background-color: rgba(231, 76, 60, 0.9);
         }
         .backup-btn {
-            background-color: #27ae60;
+            background-color: rgba(39, 174, 96, 0.9);
             color: white;
             border: none;
             padding: 10px 15px;
             border-radius: 4px;
             cursor: pointer;
             margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .restore-btn {
-            background-color: #f39c12;
+            background-color: rgba(243, 156, 18, 0.9);
             color: white;
             border: none;
             padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .refresh-btn:hover {
-            background-color: #2980b9;
+            background-color: rgba(41, 128, 185, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .test-btn:hover {
-            background-color: #c0392b;
+            background-color: rgba(192, 57, 43, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .backup-btn:hover {
-            background-color: #219951;
+            background-color: rgba(33, 153, 81, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .restore-btn:hover {
-            background-color: #d68910;
+            background-color: rgba(214, 137, 16, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .timestamp {
             font-size: 12px;
@@ -124,11 +181,17 @@
         .back-link {
             display: inline-block;
             margin-bottom: 20px;
-            color: #3498db;
+            color: #ffffff;
             text-decoration: none;
+            background-color: rgba(52, 152, 219, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            backdrop-filter: blur(5px);
         }
         .back-link:hover {
-            text-decoration: underline;
+            background-color: rgba(52, 152, 219, 0.9);
+            text-decoration: none;
         }
         .debug-section {
             margin-top: 20px;
@@ -254,7 +317,7 @@
 <body>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <a href="/" class="back-link">← Retour à l'application</a>
-        <button id="logout-btn" class="refresh-btn" style="margin: 0;">Déconnexion</button>
+        <button id="logout-btn" class="refresh-btn" style="margin: 0; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
     </div>
     <h1>Administration Base de Données</h1>
     
@@ -1954,9 +2017,9 @@
             // Vérifier si activites est un tableau
             if (!activites) {
                 activitesData.innerHTML = '<p class="error">Erreur: données non reçues</p>';
-                return;
-            }
-            
+                    return;
+                }
+                
             if (!Array.isArray(activites)) {
                 console.error('Les activités reçues ne sont pas un tableau:', activites);
                 activitesData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
@@ -2446,6 +2509,55 @@
             } catch (error) {
                 console.error('Erreur lors de la mise à jour du titre:', error);
             }
+        }
+    </script>
+    
+    <script>
+        // Array of beautiful mountain background images
+        const mountainBackgrounds = [
+            "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Blue mountain at night
+            "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?ixlib=rb-4.0.3&auto=format&fit=crop&w=1476&q=80", // Sunny mountains with lake
+            "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Mountain road
+            "https://images.unsplash.com/photo-1536768139911-e290a59011e4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1471&q=80", // Mountain in clouds
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80"  // Mountain peak
+        ];
+        
+        // Function to set a random mountain background
+        function setRandomMountainBackground() {
+            const randomIndex = Math.floor(Math.random() * mountainBackgrounds.length);
+            const selectedBackground = mountainBackgrounds[randomIndex];
+            
+            // Apply the background image to the ::before pseudo-element
+            document.styleSheets[0].insertRule(`
+                body::before {
+                    content: "";
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background-image: url("${selectedBackground}");
+                    background-size: cover;
+                    background-position: center;
+                    background-repeat: no-repeat;
+                    background-attachment: fixed;
+                    z-index: -1;
+                    pointer-events: none;
+                    opacity: 0.8;
+                    filter: brightness(0.7);
+                    transition: opacity 1s ease;
+                }
+            `, 0);
+        }
+        
+        // Call the function when the page loads
+        window.addEventListener('DOMContentLoaded', setRandomMountainBackground);
+    </script>
+    
+    <script>
+        // Ensure we have a token, otherwise redirect to login
+        if (!token) {
+            window.location.href = '/index.html';
         }
     </script>
 </body>
