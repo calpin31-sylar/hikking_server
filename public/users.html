@@ -430,13 +430,25 @@
                     }
 
                     const randonee = await response.json();
-                    console.log('Debug ==========:'+ randonee);
+                    // Date de la randonnée
                     const randoneeStart = randonee.date ? new Date(randonee.date) : null;
                     const randoneeStartFormatted = randoneeStart ? randoneeStart.toLocaleDateString('fr-FR') : 'Non précisée';
+                    // Lieu de la randonnée
+                    const randoneeLieu = randonee.location ? randonee.location : 'Non précisé';
+                    // Km de la randonnée
+                    const randoneeKm = randonee.distance ? randonee.distance : 'Non précisé';
+                    // Durée de la randonnée
+                    const randoneeDuree = randonee.duration ? randonee.duration : 'Non précisé';
+                    // Denivele de la randonnée
+                    const randoneeDenivele = randonee.denivele ? randonee.denivele : 'Non précisé';
+                    // Effort IBP
+                    const randoneeIBP = randonee.effortIPB ? randonee.effortIPB : 'Non précisé';
                     activityCard.innerHTML = `
                         <h3>${activity.titre}</h3>
                         <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
                         <p><strong>Date:</strong> ${randoneeStartFormatted}</p>
+                        <p><strong>Lieu:</strong> ${randoneeLieu}</p>
+                        <p><strong>Km:</strong> ${randoneeKm}<strong> Durée:</strong> ${randoneeDuree}<strong> Denivele:</strong> ${randoneeDenivele}<strong> Effort IBP:</strong> ${randoneeIBP}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
                             <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
