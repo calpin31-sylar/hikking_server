@@ -383,29 +383,82 @@
         }
         
         // Display activities in the list
-        function displayActivities(activities) {
+        async function displayActivities(activities) {
             if (!Array.isArray(activities) || activities.length === 0) {
                 activitiesList.innerHTML = '<p>Aucune activité trouvée</p>';
                 return;
             }
             
             activitiesList.innerHTML = '<h2>Activités Disponibles</h2>';
-            activities.forEach(activity => {
-                const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
-                const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
-                
-                const activityCard = document.createElement('div');
+            for (const activity of activities) {
+                let activityCard = document.createElement('div');
                 activityCard.className = 'activity-card';
-                activityCard.innerHTML = `
-                    <h3>${activity.titre}</h3>
-                    <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
-                    <p><strong>Date d'activation:</strong> ${formattedDate}</p>
-                    <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
-                    <div class="activity-actions">
-                        <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
-                        <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
-                    </div>
-                `;
+
+                if (activity.type === 'Séjour') {
+                    // Récupérer les informations du séjour associé à l'activité
+                    const response = await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`);
+                    if (!response.ok) {
+                        throw new Error('Erreur lors du chargement des informations du séjour');
+                    }
+
+                    const sejour = await response.json();
+                
+                    const sejourStart = sejour.dateDebut ? new Date(sejour.dateDebut) : null;
+                    const sejourStartFormatted = sejourStart ? sejourStart.toLocaleDateString('fr-FR') : 'Non précisée';
+                    const sejourEnd = sejour.dateFin ? new Date(sejour.dateFin) : null;
+                    const sejourEndFormatted = sejourEnd ? sejourEnd.toLocaleDateString('fr-FR') : 'Non précisée';
+
+                    const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
+                    const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
+                
+                    activityCard.innerHTML = `
+                        <h3>${activity.titre}</h3>
+                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <p><strong>Date de début:</strong> ${sejourStartFormatted}</p>
+                        <p><strong>Date de fin:</strong> ${sejourEndFormatted}</p>
+                        <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
+                        <div class="activity-actions">
+                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                        </div>
+                    `;
+                } else if (activity.type === 'Randonnée') {
+                    // Récupérer les informations de la randonee associée à l'activité
+                    const response = await fetchWithAuth(`${API_URL}/events/${activity.id_reference}`);
+                    if (!response.ok) {
+                        throw new Error('Erreur lors du chargement des informations de la randonnée');
+                    }
+
+                    const randonee = await response.json();
+                    console.log('Debug ==========:'+ randonee);
+                    const randoneeStart = randonee.date ? new Date(randonee.date) : null;
+                    const randoneeStartFormatted = randoneeStart ? randoneeStart.toLocaleDateString('fr-FR') : 'Non précisée';
+                    activityCard.innerHTML = `
+                        <h3>${activity.titre}</h3>
+                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <p><strong>Date:</strong> ${randoneeStartFormatted}</p>
+                        <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
+                        <div class="activity-actions">
+                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                        </div>
+                    `;
+                } else {
+                    // Pour les autres types d'activités
+                    const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
+                    const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
+                    
+                    activityCard.innerHTML = `
+                        <h3>${activity.titre}</h3>
+                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <p><strong>Date:</strong> ${formattedDate}</p>
+                        <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
+                        <div class="activity-actions">
+                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                        </div>
+                    `;
+                }
                 activitiesList.appendChild(activityCard);
                 
                 // Check registration status for this activity
@@ -444,7 +497,7 @@
                 viewBtn.addEventListener('click', () => {
                     fetchActivityDetails(activity.id);
                 });
-            });
+            }
         }
         
         // Check registration status for an activity in the list view
