@@ -410,18 +410,10 @@
                 <h3>Ajouter un participant</h3>
                 <form id="add-participant-form">
                     <div style="margin-bottom: 15px;">
-                        <label for="participant-email">Email*:</label>
-                        <input type="email" id="participant-email" placeholder="Email du participant" required style="width: 100%;">
-                    </div>
-                    
-                    <div style="margin-bottom: 15px;">
-                        <label for="participant-firstName">Prénom:</label>
-                        <input type="text" id="participant-firstName" placeholder="Prénom du participant" style="width: 100%;">
-                    </div>
-                    
-                    <div style="margin-bottom: 15px;">
-                        <label for="participant-lastName">Nom:</label>
-                        <input type="text" id="participant-lastName" placeholder="Nom du participant" style="width: 100%;">
+                        <label for="participant-user">Utilisateur*:</label>
+                        <select id="participant-user" required style="width: 100%;">
+                            <option value="">Sélectionner un utilisateur</option>
+                        </select>
                     </div>
                     
                     <div style="margin-bottom: 15px;">
@@ -2636,9 +2628,11 @@
         });
 
         // Gestionnaire d'événement pour le bouton d'ajout de participant
-        document.getElementById('add-participant-btn').addEventListener('click', () => {
+        document.getElementById('add-participant-btn').addEventListener('click', async () => {
             const activiteId = document.getElementById('activite-select').value;
             if (activiteId) {
+                // Charger la liste des utilisateurs
+                await loadUsers();
                 // Afficher la modal
                 document.getElementById('add-participant-modal').style.display = 'block';
             } else {
@@ -2654,15 +2648,64 @@
             document.getElementById('add-participant-message').innerHTML = '';
         });
 
+        // Fonction pour charger la liste des utilisateurs
+        async function loadUsers() {
+            try {
+                const userSelect = document.getElementById('participant-user');
+                // Conserver uniquement l'option par défaut
+                userSelect.innerHTML = '<option value="">Sélectionner un utilisateur</option>';
+                
+                const response = await fetch(`${API_URL}/admin/db/users`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des utilisateurs: ${response.statusText}`);
+                }
+                
+                const users = await response.json();
+                
+                if (Array.isArray(users) && users.length > 0) {
+                    // Trier les utilisateurs par nom
+                    users.sort((a, b) => {
+                        const nameA = `${a.lastName || ''} ${a.firstName || ''}`.trim().toLowerCase();
+                        const nameB = `${b.lastName || ''} ${b.firstName || ''}`.trim().toLowerCase();
+                        return nameA.localeCompare(nameB);
+                    });
+                    
+                    users.forEach(user => {
+                        const option = document.createElement('option');
+                        option.value = user.id;
+                        const fullName = `${user.lastName || ''} ${user.firstName || ''}`.trim();
+                        option.textContent = `${fullName || 'Sans nom'} (${user.email})`;
+                        userSelect.appendChild(option);
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.disabled = true;
+                    option.textContent = 'Aucun utilisateur disponible';
+                    userSelect.appendChild(option);
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des utilisateurs:', error);
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+
         // Gestionnaire pour la soumission du formulaire d'ajout de participant
         document.getElementById('add-participant-form').addEventListener('submit', async (e) => {
             e.preventDefault();
             
             const activiteId = document.getElementById('activite-select').value;
-            const email = document.getElementById('participant-email').value;
-            const firstName = document.getElementById('participant-firstName').value;
-            const lastName = document.getElementById('participant-lastName').value;
+            const userId = document.getElementById('participant-user').value;
             const status = document.getElementById('participant-status').value;
+            
+            if (!userId) {
+                alert('Veuillez sélectionner un utilisateur');
+                return;
+            }
             
             const messageElement = document.getElementById('add-participant-message');
             messageElement.innerHTML = '<p>Traitement en cours...</p>';
@@ -2675,9 +2718,7 @@
                         'x-auth-token': token
                     },
                     body: JSON.stringify({
-                        email,
-                        firstName,
-                        lastName,
+                        userId,
                         status
                     })
                 });
@@ -2705,50 +2746,6 @@
                 messageElement.innerHTML = `<p style="color: red;">Erreur: ${error.message}</p>`;
             }
         });
-
-        // Charger la liste des activités pour le sélecteur
-        async function loadActivitesList() {
-            try {
-                const url = `${API_URL}/activites`;
-                const response = await fetch(url, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
-                
-                if (!response.ok) {
-                    throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
-                }
-                
-                const activites = await response.json();
-                
-                // Remplir le sélecteur d'activités
-                const selectElement = document.getElementById('activite-select');
-                
-                // Conserver uniquement l'option par défaut
-                selectElement.innerHTML = '<option value="">Sélectionner une activité</option>';
-                
-                // Ajouter les activités au sélecteur
-                if (Array.isArray(activites) && activites.length > 0) {
-                    activites.forEach(activite => {
-                        if (activite.actif === 1) { 
-                        const option = document.createElement('option');
-                        option.value = activite.id;
-                        option.textContent = `${activite.id} - ${activite.titre} (${activite.type})`;
-                        selectElement.appendChild(option);
-                        }
-                    });
-                } else {
-                    const option = document.createElement('option');
-                    option.disabled = true;
-                    option.textContent = 'Aucune activité disponible ou activité non active';
-                    selectElement.appendChild(option);
-                }
-            } catch (error) {
-                console.error('Erreur lors du chargement des activités:', error);
-                alert(`Erreur: ${error.message}`);
-            }
-        }
 
         // Récupérer et afficher les participants d'une activité
         async function fetchActiviteParticipants(activiteId) {
@@ -2908,6 +2905,50 @@
             } catch (error) {
                 console.error('Error checking superAdmin status:', error);
                 return false;
+            }
+        }
+
+        // Charger la liste des activités pour le sélecteur
+        async function loadActivitesList() {
+            try {
+                const url = `${API_URL}/activites`;
+                const response = await fetch(url, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
+                }
+                
+                const activites = await response.json();
+                
+                // Remplir le sélecteur d'activités
+                const selectElement = document.getElementById('activite-select');
+                
+                // Conserver uniquement l'option par défaut
+                selectElement.innerHTML = '<option value="">Sélectionner une activité</option>';
+                
+                // Ajouter les activités au sélecteur
+                if (Array.isArray(activites) && activites.length > 0) {
+                    activites.forEach(activite => {
+                        if (activite.actif === 1) { 
+                        const option = document.createElement('option');
+                        option.value = activite.id;
+                        option.textContent = `${activite.id} - ${activite.titre} (${activite.type})`;
+                        selectElement.appendChild(option);
+                        }
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.disabled = true;
+                    option.textContent = 'Aucune activité disponible ou activité non active';
+                    selectElement.appendChild(option);
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des activités:', error);
+                alert(`Erreur: ${error.message}`);
             }
         }
     </script>
