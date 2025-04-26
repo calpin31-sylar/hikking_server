@@ -2701,7 +2701,7 @@
             const activiteId = document.getElementById('activite-select').value;
             const userId = document.getElementById('participant-user').value;
             const status = document.getElementById('participant-status').value;
-            
+            console.log('userId pour la creation du participant: ' + userId);
             if (!userId) {
                 alert('Veuillez sélectionner un utilisateur');
                 return;
@@ -2711,7 +2711,7 @@
             messageElement.innerHTML = '<p>Traitement en cours...</p>';
             
             try {
-                const response = await fetch(`${API_URL}/activites/${activiteId}/participants`, {
+                const response = await fetch(`${API_URL}/activites/${activiteId}/register`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
@@ -2719,9 +2719,8 @@
                     },
                     body: JSON.stringify({
                         userId,
-                        status
                     })
-                });
+                });    
                 
                 if (!response.ok) {
                     const errorData = await response.json();

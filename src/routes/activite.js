@@ -256,7 +256,11 @@ router.delete('/:id', [auth, adminAuth], async (req, res) => {
 router.post('/:id/register', auth, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    let userId = req.user.id;
+    if (req.body.userId) {
+      userId = req.body.userId;
+    }
+    console.log('Debut enregistrement de l\'utilisateur: ' + userId + ' pour l\'activité: ' + id);
 
     // Vérifier que l'activité existe et est active
     const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ? AND actif = 1', [id]);
