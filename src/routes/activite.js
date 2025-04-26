@@ -41,7 +41,6 @@ router.get('/', async (req, res) => {
 
     const activites = await db.getAllWithTimeout(query, params);
     res.json(activites);
-    console.log(activites);
   } catch (error) {
     console.error('Error fetching activites:', error);
     res.status(500).json({ message: 'Erreur lors de la récupération des activités' });

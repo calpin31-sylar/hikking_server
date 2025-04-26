@@ -325,11 +325,11 @@
     <div id="timestamp" class="timestamp"></div>
     
     <div class="tabs">
-        <div class="tab active" data-tab="users">Utilisateurs</div>
+        <div class="tab active" data-tab="activites">Activités</div>
+        <div class="tab" data-tab="users">Utilisateurs</div>
         <div class="tab" data-tab="events">Événements</div>
         <div class="tab" data-tab="participants">Participants</div>
         <div class="tab" data-tab="sejours">Séjours</div>
-        <div class="tab" data-tab="activites">Activités</div>
         <div class="tab" data-tab="create-event">Créer une randonnée</div>
         <div class="tab" data-tab="edit-event" style="display: none;">Modifier une randonnée</div>
         <div class="tab" data-tab="user-management">Gestion des utilisateurs</div>
@@ -921,8 +921,8 @@
                 
                 const user = await response.json();
                 
-                if (!user.admin && !user.superAdmin) {
-                    localStorage.setItem('adminAccessError', 'Accès refusé. Vous n\'avez pas les droits d\'administrateur.');
+                if (!user.admin && !user.superAdmin && !user.organizer) {
+                    localStorage.setItem('adminAccessError', 'Accès refusé. Vous n\'avez pas les droits d\'administrateur ou d\'organisateur.');
                     window.location.href = '/users.html';
                     return;
                 }
@@ -937,6 +937,7 @@
                     
                     userInfo.admin = user.admin === 1 || user.admin === true;
                     userInfo.superAdmin = user.superAdmin === 1 || user.superAdmin === true;
+                    userInfo.organizer = user.organizer === 1 || user.organizer === true;
                     
                     localStorage.setItem('userInfo', JSON.stringify(userInfo));
                 } catch (error) {
@@ -948,10 +949,18 @@
                     // Cacher les onglets réservés aux super admins pour les admins simples
                     document.querySelector('.tab[data-tab="debug"]').style.display = 'none';
                     document.querySelector('.tab[data-tab="backup"]').style.display = 'none';
+                    document.querySelector('.tab[data-tab="users"]').style.display = 'none';
+                    document.querySelector('.tab[data-tab="create-event"]').style.display = 'none';
+                    document.querySelector('.tab[data-tab="user-management"]').style.display = 'none';
+                    document.querySelector('.tab[data-tab="events"]').style.display = 'none';
                 } else {
                     // S'assurer que les onglets sont visibles pour les super admins
                     document.querySelector('.tab[data-tab="debug"]').style.display = '';
                     document.querySelector('.tab[data-tab="backup"]').style.display = '';
+                    document.querySelector('.tab[data-tab="user-management"]').style.display = '';
+                    document.querySelector('.tab[data-tab="event-management"]').style.display = '';
+                    document.querySelector('.tab[data-tab="users"]').style.display = '';
+                    document.querySelector('.tab[data-tab="create-event"]').style.display = '';
                 }
                 
                 // User is admin, can continue
@@ -2948,6 +2957,33 @@
             } catch (error) {
                 console.error('Erreur lors du chargement des activités:', error);
                 alert(`Erreur: ${error.message}`);
+            }
+        }
+    </script>
+
+    <script>
+        // Fonction pour afficher la modale de changement de mot de passe
+        function showPasswordChangeModal(email) {
+            const modal = document.getElementById('password-modal');
+            const emailField = document.getElementById('password-modal-email');
+            const hiddenEmailInput = document.getElementById('password-user-email');
+            
+            if (modal && emailField && hiddenEmailInput) {
+                // Afficher l'email dans la modale
+                emailField.textContent = `Email: ${email}`;
+                // Stocker l'email dans le champ caché
+                hiddenEmailInput.value = email;
+                
+                // Réinitialiser les champs de formulaire
+                document.getElementById('new-password').value = '';
+                document.getElementById('confirm-password').value = '';
+                document.getElementById('password-change-message').textContent = '';
+                document.getElementById('password-change-message').className = '';
+                
+                // Afficher la modale
+                modal.style.display = 'block';
+            } else {
+                console.error('Éléments de la modale non trouvés dans le DOM');
             }
         }
     </script>

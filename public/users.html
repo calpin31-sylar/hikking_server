@@ -222,7 +222,7 @@
         <div class="user-info">
             <span id="user-name">Chargement...</span>
             <div style="display: flex; align-items: center; gap: 10px;">
-                <button id="admin-btn" class="admin-btn hidden" title="Administration"><i class="fa-solid fa-shield-halved"></i></button>
+                <button id="admin-btn" class="admin-btn" title="Administration"><i class="fa-solid fa-shield-halved"></i></button>
                 <button id="logout-btn" class="logout-btn" title="Déconnexion"><i class="fa-solid fa-right-from-bracket"></i></button>
             </div>
         </div>
@@ -646,7 +646,7 @@
         
         // Check admin status
         function checkAdminStatus() {
-            if (userData.admin || userData.superAdmin) {
+            if (userData.admin || userData.superAdmin || userData.organizer) {
                 adminBtn.classList.remove('hidden');
             } else {
                 adminBtn.classList.add('hidden');
