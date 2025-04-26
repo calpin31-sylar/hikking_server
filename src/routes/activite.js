@@ -41,6 +41,7 @@ router.get('/', async (req, res) => {
 
     const activites = await db.getAllWithTimeout(query, params);
     res.json(activites);
+    console.log(activites);
   } catch (error) {
     console.error('Error fetching activites:', error);
     res.status(500).json({ message: 'Erreur lors de la récupération des activités' });
@@ -374,19 +375,20 @@ router.get('/:id/participants', adminAuth, async (req, res) => {
     const { id } = req.params;
 
     // Vérifier que l'activité existe
-    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
     if (!activite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
 
     // Récupérer les participants
-    const participants = await db.all(
+    const participants = await db.getAllWithTimeout(
       `SELECT u.id, u.firstName, u.lastName, u.email, u.profilePicture, 
-              au.registeredAt
-       FROM activite_user au
-       JOIN users u ON au.userId = u.id
-       WHERE au.activiteId = ?
-       ORDER BY au.registeredAt DESC`,
+              p.registeredAt,a.titre,p.status
+       FROM  participants p
+       JOIN users u ON p.userId = u.id
+       JOIN activite a ON p.eventId = a.id
+       WHERE p.eventId = ?
+       ORDER BY p.registeredAt DESC`,
       [id]
     );
 

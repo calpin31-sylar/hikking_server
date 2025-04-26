@@ -4,6 +4,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administration Base de Données</title>
+    <!-- Font Awesome pour les icônes -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -13,31 +15,68 @@
             color: #333;
             max-width: 1200px;
             margin: 0 auto;
+            position: relative;
+            background-color: #f8f9fa;
         }
+        
+        /* Arrière-plan montagne */
+        body::before {
+            content: "";
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-image: url("https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&ixid=M3wxMjA3fDB8MHxwaG90by1wYWdlfHx8fGVufDB8fHx8fA%3D%3D&auto=format&fit=crop&w=1470&q=80");
+            background-size: cover;
+            background-position: center;
+            background-repeat: no-repeat;
+            background-attachment: fixed;
+            z-index: -1;
+            pointer-events: none;
+            opacity: 0.8;
+            filter: brightness(0.7);
+        }
+        
         h1 {
-            color: #2c3e50;
+            color: #ffffff;
             text-align: center;
+            text-shadow: 0 2px 4px rgba(0, 0, 0, 0.5);
         }
         .tabs {
             display: flex;
             margin-bottom: 20px;
-            border-bottom: 1px solid #ddd;
+            border-bottom: 1px solid rgba(221, 221, 221, 0.8);
+            background-color: rgba(255, 255, 255, 0.7);
+            padding: 5px 5px 0;
+            border-radius: 8px 8px 0 0;
+            backdrop-filter: blur(5px);
         }
         .tab {
             padding: 10px 20px;
             cursor: pointer;
-            background-color: #f9f9f9;
+            background-color: rgba(249, 249, 249, 0.8);
             border: 1px solid #ddd;
             border-bottom: none;
             margin-right: 5px;
             border-radius: 5px 5px 0 0;
+            transition: all 0.3s ease;
+        }
+        .tab:hover {
+            background-color: rgba(52, 152, 219, 0.1);
         }
         .tab.active {
-            background-color: #3498db;
+            background-color: rgba(41, 128, 185, 0.9);
             color: white;
+            box-shadow: 0 -2px 5px rgba(0, 0, 0, 0.1);
         }
         .tab-content {
             display: none;
+            background-color: rgba(255, 255, 255, 0.9);
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.15);
+            backdrop-filter: blur(5px);
         }
         .tab-content.active {
             display: block;
@@ -46,6 +85,10 @@
             width: 100%;
             border-collapse: collapse;
             margin-bottom: 20px;
+            background-color: rgba(255, 255, 255, 0.9);
+            box-shadow: 0 2px 10px rgba(0, 0, 0, 0.1);
+            border-radius: 4px;
+            overflow: hidden;
         }
         th, td {
             padding: 10px;
@@ -53,11 +96,11 @@
             text-align: left;
         }
         th {
-            background-color: #f2f2f2;
+            background-color: rgba(242, 242, 242, 0.95);
             font-weight: bold;
         }
         tr:nth-child(even) {
-            background-color: #f9f9f9;
+            background-color: rgba(249, 249, 249, 0.95);
         }
         .error {
             color: red;
@@ -75,45 +118,59 @@
             margin-bottom: 20px;
         }
         .refresh-btn, .test-btn {
-            background-color: #3498db;
+            background-color: rgba(52, 152, 219, 0.9);
             color: white;
             border: none;
             padding: 10px 15px;
             border-radius: 4px;
             cursor: pointer;
             margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .test-btn {
-            background-color: #e74c3c;
+            background-color: rgba(231, 76, 60, 0.9);
         }
         .backup-btn {
-            background-color: #27ae60;
+            background-color: rgba(39, 174, 96, 0.9);
             color: white;
             border: none;
             padding: 10px 15px;
             border-radius: 4px;
             cursor: pointer;
             margin-bottom: 20px;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .restore-btn {
-            background-color: #f39c12;
+            background-color: rgba(243, 156, 18, 0.9);
             color: white;
             border: none;
             padding: 6px 12px;
             border-radius: 4px;
             cursor: pointer;
+            box-shadow: 0 2px 5px rgba(0, 0, 0, 0.2);
+            transition: all 0.3s ease;
         }
         .refresh-btn:hover {
-            background-color: #2980b9;
+            background-color: rgba(41, 128, 185, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .test-btn:hover {
-            background-color: #c0392b;
+            background-color: rgba(192, 57, 43, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .backup-btn:hover {
-            background-color: #219951;
+            background-color: rgba(33, 153, 81, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .restore-btn:hover {
-            background-color: #d68910;
+            background-color: rgba(214, 137, 16, 1);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 8px rgba(0, 0, 0, 0.3);
         }
         .timestamp {
             font-size: 12px;
@@ -124,11 +181,17 @@
         .back-link {
             display: inline-block;
             margin-bottom: 20px;
-            color: #3498db;
+            color: #ffffff;
             text-decoration: none;
+            background-color: rgba(52, 152, 219, 0.7);
+            padding: 8px 15px;
+            border-radius: 4px;
+            transition: background-color 0.3s;
+            backdrop-filter: blur(5px);
         }
         .back-link:hover {
-            text-decoration: underline;
+            background-color: rgba(52, 152, 219, 0.9);
+            text-decoration: none;
         }
         .debug-section {
             margin-top: 20px;
@@ -254,7 +317,7 @@
 <body>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <a href="/" class="back-link">← Retour à l'application</a>
-        <button id="logout-btn" class="refresh-btn" style="margin: 0;">Déconnexion</button>
+        <button id="logout-btn" class="refresh-btn" style="margin: 0; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
     </div>
     <h1>Administration Base de Données</h1>
     
@@ -319,7 +382,25 @@
     </div>
     
     <div id="participants" class="tab-content">
-        <h2>Table des Participants</h2>
+        <h2>Participants aux Activités</h2>
+        
+        <!-- Sélection de l'activité -->
+        <div class="filters" style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+            <h3>Sélectionner une activité</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 2;">
+                    <label for="activite-select">Activité:</label>
+                    <select id="activite-select" style="width: 100%;">
+                        <option value="">Sélectionner une activité</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Table des participants -->
         <div id="participants-data"></div>
     </div>
     
@@ -937,7 +1018,10 @@
                 });
             }
         }
-        
+            // Charger les Users lorsqu'on accède à l'onglet
+            document.querySelector('.tab[data-tab="users"]').addEventListener('click', () => {
+                fetchData();
+            });
         // Display users in a table
         function displayUsers(users) {
             const usersData = document.getElementById('users-data');
@@ -1114,7 +1198,7 @@
             }
             
             let html = '<table>';
-            html += '<tr><th>ID</th><th>Utilisateur ID</th><th>Événement ID</th><th>Statut</th><th>Date Inscription</th></tr>';
+            html += '<tr><th>Activité</th><th>Participant</th><th>Statut</th><th>Date Inscription</th></tr>';
             
             participants.forEach(participant => {
                 let statusHtml = participant.status;
@@ -1539,7 +1623,7 @@
                 // Construire l'URL avec les filtres
                 let url = `${API_URL}/sejours`;
                 const params = new URLSearchParams();
-                
+            
                 if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
                 if (filters.dateFin) params.append('dateFin', filters.dateFin);
                 if (filters.lieu) params.append('lieu', filters.lieu);
@@ -1607,7 +1691,7 @@
             
             html += '</table>';
             sejoursData.innerHTML = html;
-            
+                
             // Ajouter des gestionnaires d'événements pour les boutons
             document.querySelectorAll('.edit-sejour-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -1621,7 +1705,7 @@
                     const sejourId = btn.getAttribute('data-sejour-id');
                     if (confirm('Êtes-vous sûr de vouloir supprimer ce séjour ?')) {
                         deleteSejour(sejourId);
-                    }
+            }
                 });
             });
         }
@@ -1763,9 +1847,9 @@
             if (closeSejourModalBtn) {
                 closeSejourModalBtn.addEventListener('click', () => {
                     document.getElementById('sejour-modal').style.display = 'none';
-                });
+        });
             }
-            
+        
             // Soumettre le formulaire de séjour
             const sejourForm = document.getElementById('sejour-form');
             if (sejourForm) {
@@ -1801,10 +1885,10 @@
                         document.getElementById('sejour-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
-                    }
-                });
             }
-            
+        });
+            }
+        
             // Filtres de séjours
             const applySejourFiltersBtn = document.getElementById('apply-sejour-filters');
             if (applySejourFiltersBtn) {
@@ -1864,7 +1948,7 @@
                             actif,
                             commentaire
                         };
-                        
+                
                         // Sauvegarder l'activité
                         let result;
                         if (activiteId) {
@@ -1882,10 +1966,10 @@
                         document.getElementById('activite-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
-                    }
-                });
             }
-            
+        });
+            }
+        
             // Filtres d'activités
             const applyActiviteFiltersBtn = document.getElementById('apply-activite-filters');
             if (applyActiviteFiltersBtn) {
@@ -1912,12 +1996,14 @@
                 const params = new URLSearchParams();
                 
                 if (filters.type) params.append('type', filters.type);
-                if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
+                if (filters.dateDebut) params.append('dateFrom', filters.dateDebut);
                 if (filters.actif !== undefined) params.append('actif', filters.actif);
                 
                 if (params.toString()) {
                     url += `?${params.toString()}`;
                 }
+                
+                console.log("URL de la requête activités:", url);
                 
                 const response = await fetch(url, {
                     headers: { 
@@ -1929,7 +2015,12 @@
                     throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
                 }
                 
-                const activites = await response.json();
+                const data = await response.json();
+                console.log("Données reçues:", data);
+                
+                // S'assurer que les données sont un tableau
+                const activites = Array.isArray(data) ? data : [];
+                
                 displayActivites(activites);
             } catch (error) {
                 console.error('Error fetching activites:', error);
@@ -1941,10 +2032,22 @@
         function displayActivites(activites) {
             const activitesData = document.getElementById('activites-data');
             
-            if (activites.length === 0) {
-                activitesData.innerHTML = '<p>Aucune activité trouvée.</p>';
+            // Vérifier si activites est un tableau
+            if (!activites) {
+                activitesData.innerHTML = '<p class="error">Erreur: données non reçues</p>';
                     return;
                 }
+                
+            if (!Array.isArray(activites)) {
+                console.error('Les activités reçues ne sont pas un tableau:', activites);
+                activitesData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
+                return;
+            }
+            
+            if (activites.length === 0) {
+                activitesData.innerHTML = '<p>Aucune activité trouvée.</p>';
+                return;
+            }
                 
             let html = '<table>';
             html += '<tr><th>ID</th><th>Titre</th><th>Type</th><th>Référence</th><th>Date Activation</th><th>Actif</th><th>Date Création</th><th>Actions</th></tr>';
@@ -1999,7 +2102,7 @@
                 btn.addEventListener('click', () => {
                     const activiteId = btn.getAttribute('data-activite-id');
                     toggleActivite(activiteId);
-                });
+        });
             });
         }
         
@@ -2423,6 +2526,277 @@
                 }
             } catch (error) {
                 console.error('Erreur lors de la mise à jour du titre:', error);
+            }
+        }
+    </script>
+    
+    <script>
+        // Array of beautiful mountain background images
+        const mountainBackgrounds = [
+            "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Blue mountain at night
+            "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?ixlib=rb-4.0.3&auto=format&fit=crop&w=1476&q=80", // Sunny mountains with lake
+            "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Mountain road
+            "https://images.unsplash.com/photo-1536768139911-e290a59011e4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1471&q=80", // Mountain in clouds
+            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80"  // Mountain peak
+        ];
+        
+        // Function to set a random mountain background
+        function setRandomMountainBackground() {
+            const randomIndex = Math.floor(Math.random() * mountainBackgrounds.length);
+            const selectedBackground = mountainBackgrounds[randomIndex];
+            
+            // Apply the background image to the ::before pseudo-element
+            document.styleSheets[0].insertRule(`
+                body::before {
+                    content: "";
+                    position: fixed;
+                    top: 0;
+                    left: 0;
+                    width: 100%;
+                    height: 100%;
+                    background-image: url("${selectedBackground}");
+                    background-size: cover;
+                    background-position: center;
+                    background-repeat: no-repeat;
+                    background-attachment: fixed;
+                    z-index: -1;
+                    pointer-events: none;
+                    opacity: 0.8;
+                    filter: brightness(0.7);
+                    transition: opacity 1s ease;
+                }
+            `, 0);
+        }
+        
+        // Call the function when the page loads
+        window.addEventListener('DOMContentLoaded', setRandomMountainBackground);
+    </script>
+    
+    <script>
+        // Ensure we have a token, otherwise redirect to login
+        if (!token) {
+            window.location.href = '/index.html';
+        }
+    </script>
+
+    <script>
+        // PARTICIPANTS
+        // Charger la liste des activités au chargement de l'onglet participants
+        document.querySelector('.tab[data-tab="participants"]').addEventListener('click', () => {
+            loadActivitesList();
+        });
+
+        // Gestionnaire d'événement pour le bouton de chargement des participants
+        document.getElementById('load-participants-btn').addEventListener('click', () => {
+            const activiteId = document.getElementById('activite-select').value;
+            if (activiteId) {
+                fetchActiviteParticipants(activiteId);
+            } else {
+                alert('Veuillez sélectionner une activité');
+            }
+        });
+
+        // Charger la liste des activités pour le sélecteur
+        async function loadActivitesList() {
+            try {
+                const response = await fetch(`${API_URL}/activites`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
+                }
+                
+                const activites = await response.json();
+                
+                // Remplir le sélecteur d'activités
+                const selectElement = document.getElementById('activite-select');
+                
+                // Conserver uniquement l'option par défaut
+                selectElement.innerHTML = '<option value="">Sélectionner une activité</option>';
+                
+                // Ajouter les activités au sélecteur
+                if (Array.isArray(activites) && activites.length > 0) {
+                    activites.forEach(activite => {
+                        const option = document.createElement('option');
+                        option.value = activite.id;
+                        option.textContent = `${activite.id} - ${activite.titre} (${activite.type})`;
+                        selectElement.appendChild(option);
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.disabled = true;
+                    option.textContent = 'Aucune activité disponible';
+                    selectElement.appendChild(option);
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des activités:', error);
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+
+        // Récupérer et afficher les participants d'une activité
+        async function fetchActiviteParticipants(activiteId) {
+            try {
+                document.getElementById('participants-data').innerHTML = '<p>Chargement des participants...</p>';
+                
+                const response = await fetch(`${API_URL}/activites/${activiteId}/participants`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des participants: ${response.statusText}`);
+                }
+                
+                const participants = await response.json();
+                displayActiviteParticipants(participants, activiteId);
+            } catch (error) {
+                console.error('Erreur lors du chargement des participants:', error);
+                document.getElementById('participants-data').innerHTML = `<div class="error">${error.message}</div>`;
+            }
+        }
+
+        // Afficher les participants dans un tableau
+        function displayActiviteParticipants(participants, activiteId) {
+            const participantsData = document.getElementById('participants-data');
+            
+            // Récupérer le titre de l'activité sélectionnée
+            const activiteSelect = document.getElementById('activite-select');
+            const activiteOption = activiteSelect.options[activiteSelect.selectedIndex];
+            const activiteTitle = activiteOption ? activiteOption.textContent : `Activité #${activiteId}`;
+            
+            if (!Array.isArray(participants)) {
+                participantsData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
+                return;
+            }
+            
+            if (participants.length === 0) {
+                participantsData.innerHTML = `<p>Aucun participant trouvé pour l'activité: ${activiteTitle}</p>`;
+                return;
+            }
+            
+            let html = `<h3>Participants pour: ${activiteTitle}</h3>`;
+            html += '<table>';
+            html += '<tr><th>ID</th><th>Utilisateur</th><th>Nom complet</th><th>Email</th><th>Statut</th><th>Date d\'inscription</th><th>Actions</th></tr>';
+            
+            participants.forEach(participant => {
+                // Formater les dates
+                const registeredAt = participant.registeredAt ? new Date(participant.registeredAt).toLocaleString() : '-';
+                
+                // Formater l'affichage du statut
+                let statusHtml = participant.status;
+                if (participant.status === 'registered') {
+                    statusHtml = '<span style="color: green; font-weight: bold;">Inscrit</span>';
+                } else if (participant.status === 'canceled') {
+                    statusHtml = '<span style="color: red; font-weight: bold;">Annulé</span>';
+                } else if (participant.status === 'attended') {
+                    statusHtml = '<span style="color: blue; font-weight: bold;">Présent</span>';
+                }
+                
+                // Construire le nom complet
+                const fullName = `${participant.user.firstName || ''} ${participant.user.lastName || ''}`.trim() || '-';
+                
+                html += `<tr>
+                    <td>${participant.id}</td>
+                    <td>${participant.userId}</td>
+                    <td>${fullName}</td>
+                    <td>${participant.user.email || '-'}</td>
+                    <td>${statusHtml}</td>
+                    <td>${registeredAt}</td>
+                    <td>
+                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="attended">Marquer présent</button>
+                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="canceled">Annuler</button>
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            participantsData.innerHTML = html;
+            
+            // Ajouter des gestionnaires d'événements pour les boutons de changement de statut
+            document.querySelectorAll('.change-status-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const participantId = btn.getAttribute('data-participant-id');
+                    const userId = btn.getAttribute('data-user-id');
+                    const newStatus = btn.getAttribute('data-status');
+                    
+                    if (confirm(`Êtes-vous sûr de vouloir changer le statut du participant #${participantId} à "${newStatus}" ?`)) {
+                        try {
+                            const response = await fetch(`${API_URL}/activites/${activiteId}/participants/${participantId}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'x-auth-token': token
+                                },
+                                body: JSON.stringify({
+                                    userId,
+                                    status: newStatus
+                                })
+                            });
+                            
+                            if (!response.ok) {
+                                const errorData = await response.json();
+                                throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                            }
+                            
+                            // Rafraîchir les données après mise à jour
+                            fetchActiviteParticipants(activiteId);
+                            alert('Statut du participant mis à jour avec succès');
+                        } catch (error) {
+                            console.error('Erreur lors de la mise à jour du statut:', error);
+                            alert(`Erreur: ${error.message}`);
+                        }
+                    }
+                });
+            });
+        }
+
+        // Function to check if user is Super Admin
+        async function checkSuperAdmin() {
+            try {
+                // Essayer d'abord avec les données mises en cache
+            const userInfoString = localStorage.getItem('userInfo');
+                if (userInfoString) {
+            try {
+                const userInfo = JSON.parse(userInfoString);
+                        if (userInfo.superAdmin === true) {
+                            return true;
+                        }
+            } catch (error) {
+                        console.error('Error parsing user info from localStorage:', error);
+                    }
+                }
+
+                // Si on n'a pas trouvé de superAdmin dans le localStorage, on vérifie via l'API
+                if (token) {
+                    const response = await fetch(`${API_URL}/users/me`, {
+                        headers: {
+                            'x-auth-token': token
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const user = await response.json();
+                        
+                        // Mettre à jour le localStorage avec les informations à jour
+                        const updatedUserInfo = {
+                            ...JSON.parse(userInfoString || '{}'),
+                            superAdmin: user.superAdmin
+                        };
+                        localStorage.setItem('userInfo', JSON.stringify(updatedUserInfo));
+                        
+                        return user.superAdmin === true;
+                    }
+                }
+                
+                return false;
+            } catch (error) {
+                console.error('Error checking superAdmin status:', error);
+                return false;
             }
         }
     </script>

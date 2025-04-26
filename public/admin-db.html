@@ -382,8 +382,65 @@
     </div>
     
     <div id="participants" class="tab-content">
-        <h2>Table des Participants</h2>
+        <h2>Participants aux Activités</h2>
+        
+        <!-- Sélection de l'activité -->
+        <div class="filters" style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
+            <h3>Sélectionner une activité</h3>
+            <div style="display: flex; flex-wrap: wrap; gap: 10px;">
+                <div style="flex: 2;">
+                    <label for="activite-select">Activité:</label>
+                    <select id="activite-select" style="width: 100%;">
+                        <option value="">Sélectionner une activité</option>
+                    </select>
+                </div>
+                <div style="display: flex; align-items: flex-end;">
+                    <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
+                    <button id="add-participant-btn" class="refresh-btn" style="margin-left: 10px;">Ajouter un participant</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Table des participants -->
         <div id="participants-data"></div>
+
+        <!-- Modal pour ajouter un participant -->
+        <div id="add-participant-modal" style="display: none; position: fixed; top: 0; left: 0; width: 100%; height: 100%; background-color: rgba(0,0,0,0.7); z-index: 1000;">
+            <div style="background-color: white; margin: 10% auto; padding: 20px; width: 80%; max-width: 600px; border-radius: 8px; max-height: 80%; overflow-y: auto;">
+                <h3>Ajouter un participant</h3>
+                <form id="add-participant-form">
+                    <div style="margin-bottom: 15px;">
+                        <label for="participant-email">Email*:</label>
+                        <input type="email" id="participant-email" placeholder="Email du participant" required style="width: 100%;">
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label for="participant-firstName">Prénom:</label>
+                        <input type="text" id="participant-firstName" placeholder="Prénom du participant" style="width: 100%;">
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label for="participant-lastName">Nom:</label>
+                        <input type="text" id="participant-lastName" placeholder="Nom du participant" style="width: 100%;">
+                    </div>
+                    
+                    <div style="margin-bottom: 15px;">
+                        <label for="participant-status">Statut:</label>
+                        <select id="participant-status" style="width: 100%;">
+                            <option value="registered">Inscrit</option>
+                            <option value="attended">Présent</option>
+                            <option value="canceled">Annulé</option>
+                        </select>
+                    </div>
+                    
+                    <div style="display: flex; gap: 10px; justify-content: flex-end;">
+                        <button type="button" id="close-participant-modal" class="test-btn">Annuler</button>
+                        <button type="submit" class="refresh-btn">Ajouter</button>
+                    </div>
+                </form>
+                <div id="add-participant-message" style="margin-top: 15px;"></div>
+            </div>
+        </div>
     </div>
     
     <div id="sejours" class="tab-content">
@@ -1180,7 +1237,7 @@
             }
             
             let html = '<table>';
-            html += '<tr><th>ID</th><th>Utilisateur ID</th><th>Événement ID</th><th>Statut</th><th>Date Inscription</th></tr>';
+            html += '<tr><th>Activité</th><th>Participant</th><th>Statut</th><th>Date Inscription</th></tr>';
             
             participants.forEach(participant => {
                 let statusHtml = participant.status;
@@ -1605,7 +1662,7 @@
                 // Construire l'URL avec les filtres
                 let url = `${API_URL}/sejours`;
                 const params = new URLSearchParams();
-                
+            
                 if (filters.dateDebut) params.append('dateDebut', filters.dateDebut);
                 if (filters.dateFin) params.append('dateFin', filters.dateFin);
                 if (filters.lieu) params.append('lieu', filters.lieu);
@@ -1673,7 +1730,7 @@
             
             html += '</table>';
             sejoursData.innerHTML = html;
-            
+                
             // Ajouter des gestionnaires d'événements pour les boutons
             document.querySelectorAll('.edit-sejour-btn').forEach(btn => {
                 btn.addEventListener('click', () => {
@@ -1687,7 +1744,7 @@
                     const sejourId = btn.getAttribute('data-sejour-id');
                     if (confirm('Êtes-vous sûr de vouloir supprimer ce séjour ?')) {
                         deleteSejour(sejourId);
-                    }
+            }
                 });
             });
         }
@@ -1829,9 +1886,9 @@
             if (closeSejourModalBtn) {
                 closeSejourModalBtn.addEventListener('click', () => {
                     document.getElementById('sejour-modal').style.display = 'none';
-                });
+        });
             }
-            
+        
             // Soumettre le formulaire de séjour
             const sejourForm = document.getElementById('sejour-form');
             if (sejourForm) {
@@ -1867,10 +1924,10 @@
                         document.getElementById('sejour-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
-                    }
-                });
             }
-            
+        });
+            }
+        
             // Filtres de séjours
             const applySejourFiltersBtn = document.getElementById('apply-sejour-filters');
             if (applySejourFiltersBtn) {
@@ -1930,7 +1987,7 @@
                             actif,
                             commentaire
                         };
-                        
+                
                         // Sauvegarder l'activité
                         let result;
                         if (activiteId) {
@@ -1948,10 +2005,10 @@
                         document.getElementById('activite-form-message').innerHTML = `
                             <div class="error">Erreur: ${error.message}</div>
                         `;
-                    }
-                });
             }
-            
+        });
+            }
+        
             // Filtres d'activités
             const applyActiviteFiltersBtn = document.getElementById('apply-activite-filters');
             if (applyActiviteFiltersBtn) {
@@ -2084,7 +2141,7 @@
                 btn.addEventListener('click', () => {
                     const activiteId = btn.getAttribute('data-activite-id');
                     toggleActivite(activiteId);
-                });
+        });
             });
         }
         
@@ -2558,6 +2615,300 @@
         // Ensure we have a token, otherwise redirect to login
         if (!token) {
             window.location.href = '/index.html';
+        }
+    </script>
+
+    <script>
+        // PARTICIPANTS
+        // Charger la liste des activités au chargement de l'onglet participants
+        document.querySelector('.tab[data-tab="participants"]').addEventListener('click', () => {
+            loadActivitesList();
+        });
+
+        // Gestionnaire d'événement pour le bouton de chargement des participants
+        document.getElementById('load-participants-btn').addEventListener('click', () => {
+            const activiteId = document.getElementById('activite-select').value;
+            if (activiteId) {
+                fetchActiviteParticipants(activiteId);
+            } else {
+                alert('Veuillez sélectionner une activité');
+            }
+        });
+
+        // Gestionnaire d'événement pour le bouton d'ajout de participant
+        document.getElementById('add-participant-btn').addEventListener('click', () => {
+            const activiteId = document.getElementById('activite-select').value;
+            if (activiteId) {
+                // Afficher la modal
+                document.getElementById('add-participant-modal').style.display = 'block';
+            } else {
+                alert('Veuillez sélectionner une activité avant d\'ajouter un participant');
+            }
+        });
+
+        // Gestionnaire pour fermer la modal
+        document.getElementById('close-participant-modal').addEventListener('click', () => {
+            document.getElementById('add-participant-modal').style.display = 'none';
+            // Réinitialiser le formulaire
+            document.getElementById('add-participant-form').reset();
+            document.getElementById('add-participant-message').innerHTML = '';
+        });
+
+        // Gestionnaire pour la soumission du formulaire d'ajout de participant
+        document.getElementById('add-participant-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const activiteId = document.getElementById('activite-select').value;
+            const email = document.getElementById('participant-email').value;
+            const firstName = document.getElementById('participant-firstName').value;
+            const lastName = document.getElementById('participant-lastName').value;
+            const status = document.getElementById('participant-status').value;
+            
+            const messageElement = document.getElementById('add-participant-message');
+            messageElement.innerHTML = '<p>Traitement en cours...</p>';
+            
+            try {
+                const response = await fetch(`${API_URL}/activites/${activiteId}/participants`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify({
+                        email,
+                        firstName,
+                        lastName,
+                        status
+                    })
+                });
+                
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                }
+                
+                // Afficher un message de succès
+                messageElement.innerHTML = '<p style="color: green;">Participant ajouté avec succès!</p>';
+                
+                // Réinitialiser le formulaire après un court délai
+                setTimeout(() => {
+                    document.getElementById('add-participant-modal').style.display = 'none';
+                    document.getElementById('add-participant-form').reset();
+                    messageElement.innerHTML = '';
+                    
+                    // Rafraîchir la liste des participants
+                    fetchActiviteParticipants(activiteId);
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Erreur lors de l\'ajout du participant:', error);
+                messageElement.innerHTML = `<p style="color: red;">Erreur: ${error.message}</p>`;
+            }
+        });
+
+        // Charger la liste des activités pour le sélecteur
+        async function loadActivitesList() {
+            try {
+                const url = `${API_URL}/activites`;
+                const response = await fetch(url, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
+                }
+                
+                const activites = await response.json();
+                
+                // Remplir le sélecteur d'activités
+                const selectElement = document.getElementById('activite-select');
+                
+                // Conserver uniquement l'option par défaut
+                selectElement.innerHTML = '<option value="">Sélectionner une activité</option>';
+                
+                // Ajouter les activités au sélecteur
+                if (Array.isArray(activites) && activites.length > 0) {
+                    activites.forEach(activite => {
+                        if (activite.actif === 1) { 
+                        const option = document.createElement('option');
+                        option.value = activite.id;
+                        option.textContent = `${activite.id} - ${activite.titre} (${activite.type})`;
+                        selectElement.appendChild(option);
+                        }
+                    });
+                } else {
+                    const option = document.createElement('option');
+                    option.disabled = true;
+                    option.textContent = 'Aucune activité disponible ou activité non active';
+                    selectElement.appendChild(option);
+                }
+            } catch (error) {
+                console.error('Erreur lors du chargement des activités:', error);
+                alert(`Erreur: ${error.message}`);
+            }
+        }
+
+        // Récupérer et afficher les participants d'une activité
+        async function fetchActiviteParticipants(activiteId) {
+            try {
+                document.getElementById('participants-data').innerHTML = '<p>Chargement des participants...</p>';
+                
+                const response = await fetch(`${API_URL}/activites/${activiteId}/participants`, {
+                    headers: {
+                        'x-auth-token': token
+                    }
+                });
+                
+                if (!response.ok) {
+                    throw new Error(`Erreur lors du chargement des participants: ${response.statusText}`);
+                }
+                
+                const participants = await response.json();
+                displayActiviteParticipants(participants, activiteId);
+            } catch (error) {
+                console.error('Erreur lors du chargement des participants:', error);
+                document.getElementById('participants-data').innerHTML = `<div class="error">${error.message}</div>`;
+            }
+        }
+
+        // Afficher les participants dans un tableau
+        function displayActiviteParticipants(participants, activiteId) {
+            const participantsData = document.getElementById('participants-data');
+            
+            // Récupérer le titre de l'activité sélectionnée
+            const activiteSelect = document.getElementById('activite-select');
+            const activiteOption = activiteSelect.options[activiteSelect.selectedIndex];
+            const activiteTitle = activiteOption ? activiteOption.textContent : `Activité #${activiteId}`;
+            
+            if (!Array.isArray(participants)) {
+                participantsData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
+                return;
+            }
+            
+            if (participants.length === 0) {
+                participantsData.innerHTML = `<p>Aucun participant trouvé pour l'activité: ${activiteTitle}</p>`;
+                return;
+            }
+            
+            let html = `<h3>Participants pour: ${activiteTitle}</h3>`;
+            html += '<table>';
+            html += '<tr><th>Nom complet</th><th>Email</th><th>Statut</th><th>Date d\'inscription</th><th>Actions</th></tr>';
+            
+            participants.forEach(participant => {
+                // Formater les dates
+                const registeredAt = participant.registeredAt ? new Date(participant.registeredAt).toLocaleString() : '-';
+                
+                // Formater l'affichage du statut
+                let statusHtml = participant.status;
+                if (participant.status === 'registered') {
+                    statusHtml = '<span style="color: green; font-weight: bold;">Inscrit</span>';
+                } else if (participant.status === 'canceled') {
+                    statusHtml = '<span style="color: red; font-weight: bold;">Annulé</span>';
+                } else if (participant.status === 'attended') {
+                    statusHtml = '<span style="color: blue; font-weight: bold;">Présent</span>';
+                }
+                
+                // Construire le nom complet
+                const fullName = `${participant.firstName || ''} ${participant.lastName || ''}`.trim() || '-';
+                
+                html += `<tr>
+                    <td>${fullName}</td>
+                    <td>${participant.email}</td>                                 
+                    <td>${statusHtml}</td>
+                    <td>${registeredAt}</td>
+                    <td>
+                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="attended">Marquer présent</button>
+                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="canceled">Annuler</button>
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            participantsData.innerHTML = html;
+            
+            // Ajouter des gestionnaires d'événements pour les boutons de changement de statut
+            document.querySelectorAll('.change-status-btn').forEach(btn => {
+                btn.addEventListener('click', async () => {
+                    const participantId = btn.getAttribute('data-participant-id');
+                    const userId = btn.getAttribute('data-user-id');
+                    const newStatus = btn.getAttribute('data-status');
+                    
+                    if (confirm(`Êtes-vous sûr de vouloir changer le statut du participant #${participantId} à "${newStatus}" ?`)) {
+                        try {
+                            const response = await fetch(`${API_URL}/activites/${activiteId}/participants/${participantId}/status`, {
+                                method: 'PATCH',
+                                headers: {
+                                    'Content-Type': 'application/json',
+                                    'x-auth-token': token
+                                },
+                                body: JSON.stringify({
+                                    userId,
+                                    status: newStatus
+                                })
+                            });
+                            
+                            if (!response.ok) {
+                                const errorData = await response.json();
+                                throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
+                            }
+                            
+                            // Rafraîchir les données après mise à jour
+                            fetchActiviteParticipants(activiteId);
+                            alert('Statut du participant mis à jour avec succès');
+                        } catch (error) {
+                            console.error('Erreur lors de la mise à jour du statut:', error);
+                            alert(`Erreur: ${error.message}`);
+                        }
+                    }
+                });
+            });
+        }
+
+        // Function to check if user is Super Admin
+        async function checkSuperAdmin() {
+            try {
+                // Essayer d'abord avec les données mises en cache
+            const userInfoString = localStorage.getItem('userInfo');
+                if (userInfoString) {
+            try {
+                const userInfo = JSON.parse(userInfoString);
+                        if (userInfo.superAdmin === true) {
+                            return true;
+                        }
+            } catch (error) {
+                        console.error('Error parsing user info from localStorage:', error);
+                    }
+                }
+
+                // Si on n'a pas trouvé de superAdmin dans le localStorage, on vérifie via l'API
+                if (token) {
+                    const response = await fetch(`${API_URL}/users/me`, {
+                        headers: {
+                            'x-auth-token': token
+                        }
+                    });
+                    
+                    if (response.ok) {
+                        const user = await response.json();
+                        
+                        // Mettre à jour le localStorage avec les informations à jour
+                        const updatedUserInfo = {
+                            ...JSON.parse(userInfoString || '{}'),
+                            superAdmin: user.superAdmin
+                        };
+                        localStorage.setItem('userInfo', JSON.stringify(updatedUserInfo));
+                        
+                        return user.superAdmin === true;
+                    }
+                }
+                
+                return false;
+            } catch (error) {
+                console.error('Error checking superAdmin status:', error);
+                return false;
+            }
         }
     </script>
 </body>
