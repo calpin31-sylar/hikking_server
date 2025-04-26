@@ -316,7 +316,7 @@
 </head>
 <body>
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <a href="/" class="back-link">← Retour à l'application</a>
+        <a href="/" class="back-link">← Retour à la page d'acceuil</a>
         <button id="logout-btn" class="refresh-btn" style="margin: 0; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
     </div>
     <h1>Administration Base de Données</h1>
@@ -898,7 +898,23 @@
         
         // Script to check if user has admin rights
         const token = localStorage.getItem('token');
-        
+        // Fonction utilitaire pour les requêtes authentifiées
+        async function fetchWithAuth(url, options = {}) {
+            if (!token) {
+                throw new Error('Vous devez être connecté pour effectuer cette action');
+            }
+            
+            const headers = {
+                ...options.headers,
+                'x-auth-token': token
+            };
+            
+            return fetch(url, {
+                ...options,
+                headers
+            });
+        }
+
         async function checkAdminRights() {
             try {
                 if (!token) {
@@ -907,11 +923,7 @@
                     return;
                 }
                 
-                const response = await fetch(`${API_URL}/users/me`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const response = await fetchWithAuth(`${API_URL}/users/me`);
                 
                 if (!response.ok) {
                     localStorage.setItem('adminAccessError', 'Erreur d\'authentification. Veuillez vous reconnecter.');
@@ -955,12 +967,13 @@
                     document.querySelector('.tab[data-tab="events"]').style.display = 'none';
                 } else {
                     // S'assurer que les onglets sont visibles pour les super admins
-                    document.querySelector('.tab[data-tab="debug"]').style.display = '';
-                    document.querySelector('.tab[data-tab="backup"]').style.display = '';
-                    document.querySelector('.tab[data-tab="user-management"]').style.display = '';
-                    document.querySelector('.tab[data-tab="event-management"]').style.display = '';
-                    document.querySelector('.tab[data-tab="users"]').style.display = '';
-                    document.querySelector('.tab[data-tab="create-event"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="activites"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="debug"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="backup"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="user-management"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="event-management"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="users"]').style.display = '';
+                    //document.querySelector('.tab[data-tab="create-event"]').style.display = '';
                 }
                 
                 // User is admin, can continue
@@ -976,6 +989,7 @@
         checkAdminRights();
         
         // DOM elements
+        const logoutBtn = document.getElementById('logout-btn');
         const tabs = document.querySelectorAll('.tab');
         const tabContents = document.querySelectorAll('.tab-content');
         const refreshBtn = document.getElementById('refresh-data');
@@ -987,6 +1001,14 @@
         const createBackupBtn = document.getElementById('create-backup');
         const refreshBackupsBtn = document.getElementById('refresh-backups');
         
+        // Logout button
+        logoutBtn.addEventListener('click', () => {
+            localStorage.removeItem('token');
+            localStorage.removeItem('userInfo');
+            window.location.href = '/index.html';
+        });
+
+
         // Switch tabs
         tabs.forEach(tab => {
             tab.addEventListener('click', async () => {
@@ -1022,31 +1044,19 @@
                 timestampEl.textContent = `Dernière actualisation: ${now.toLocaleString()}`;
                 
                 // Fetch users
-                const usersResponse = await fetch(`${API_URL}/admin/db/users`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const usersResponse = await fetchWithAuth(`${API_URL}/admin/db/users`);
                 if (!usersResponse.ok) throw new Error(`Erreur lors du chargement des utilisateurs: ${usersResponse.statusText}`);
                 const users = await usersResponse.json();
                 displayUsers(users);
                 
                 // Fetch events
-                const eventsResponse = await fetch(`${API_URL}/admin/db/events`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const eventsResponse = await fetchWithAuth(`${API_URL}/admin/db/events`);
                 if (!eventsResponse.ok) throw new Error(`Erreur lors du chargement des événements: ${eventsResponse.statusText}`);
                 const events = await eventsResponse.json();
                 displayEvents(events);
                 
                 // Fetch participants
-                const participantsResponse = await fetch(`${API_URL}/admin/db/participants`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const participantsResponse = await fetchWithAuth(`${API_URL}/admin/db/participants`);
                 if (!participantsResponse.ok) throw new Error(`Erreur lors du chargement des participants: ${participantsResponse.statusText}`);
                 const participants = await participantsResponse.json();
                 displayParticipants(participants);
@@ -1282,11 +1292,7 @@
 
                 // Si on n'a pas trouvé de superAdmin dans le localStorage, on vérifie via l'API
                 if (token) {
-                    const response = await fetch(`${API_URL}/users/me`, {
-                        headers: {
-                            'x-auth-token': token
-                        }
-                    });
+                    const response = await fetchWithAuth(`${API_URL}/users/me`);
                     
                     if (response.ok) {
                         const user = await response.json();
@@ -1371,11 +1377,7 @@
             try {
                 resultEl.textContent = 'Test de connexion en cours...';
                 
-                const response = await fetch(`${API_URL}/admin/db/test-connection`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const response = await fetchWithAuth(`${API_URL}/admin/db/test-connection`);
                 const data = await response.json();
                 
                 if (!response.ok) {
@@ -1404,11 +1406,7 @@
             try {
                 resultEl.textContent = 'Vérification de l\'intégrité en cours...';
                 
-                const response = await fetch(`${API_URL}/admin/db/integrity`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const response = await fetchWithAuth(`${API_URL}/admin/db/integrity`);
                 const data = await response.json();
                 
                 if (!response.ok) {
@@ -1439,11 +1437,8 @@
                 participantsContainer.style.display = 'block';
                 eventsData.style.display = 'none';
                 
-                const response = await fetch(`${API_URL}/events/${eventId}/participants`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const response = await fetchWithAuth(`${API_URL}/events/${eventId}/participants`);
+                
                 
                 if (!response.ok) {
                     throw new Error(`Erreur: ${response.statusText}`);

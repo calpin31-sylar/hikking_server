@@ -196,7 +196,7 @@ router.patch('/:id/toggle', [auth, adminAuth], async (req, res) => {
     const { id } = req.params;
 
     // Vérifier que l'activité existe
-    const existingActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    const existingActivite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
     if (!existingActivite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
@@ -211,7 +211,7 @@ router.patch('/:id/toggle', [auth, adminAuth], async (req, res) => {
     );
 
     // Récupérer l'activité mise à jour
-    const updatedActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    const updatedActivite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
     
     res.json({ 
       message: newActif === 1 ? 'Activité activée' : 'Activité désactivée',
