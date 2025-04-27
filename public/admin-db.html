@@ -2563,6 +2563,55 @@
                 console.error('Erreur lors de la mise à jour du titre:', error);
             }
         }
+
+        // Admin register form submission
+        document.getElementById('admin-register-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const firstName = document.getElementById('register-firstName').value;
+            const lastName = document.getElementById('register-lastName').value;
+            const email = document.getElementById('register-email').value;
+            const password = document.getElementById('register-password').value;
+            const messageEl = document.getElementById('register-message');
+            
+            try {
+                messageEl.textContent = 'Création de l\'utilisateur en cours...';
+                messageEl.className = '';
+                
+                const response = await fetch(`${API_URL}/auth/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'x-auth-token': token
+                    },
+                    body: JSON.stringify({ firstName, lastName, email, password })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    messageEl.textContent = data.message || 'Erreur d\'inscription';
+                    messageEl.className = 'error';
+                    return;
+                }
+                
+                messageEl.textContent = 'Utilisateur créé avec succès! Veuillez vérifier l\'email.';
+                messageEl.className = 'success';
+                
+                // Auto-fill the verification email field
+                document.getElementById('verification-email').value = email;
+                
+                // Reset form
+                document.getElementById('admin-register-form').reset();
+                
+                // Refresh users data
+                fetchData();
+                
+            } catch (error) {
+                console.error('Register error:', error);
+                messageEl.textContent = error.message || 'Erreur de connexion au serveur';
+                messageEl.className = 'error';
+            }
+        });
     </script>
     
     <script>
@@ -2755,11 +2804,7 @@
             try {
                 document.getElementById('participants-data').innerHTML = '<p>Chargement des participants...</p>';
                 
-                const response = await fetch(`${API_URL}/activites/${activiteId}/participants`, {
-                    headers: {
-                        'x-auth-token': token
-                    }
-                });
+                const response = await fetchWithAuth(`${API_URL}/activites/${activiteId}/participants`);
                 
                 if (!response.ok) {
                     throw new Error(`Erreur lors du chargement des participants: ${response.statusText}`);

@@ -52,7 +52,7 @@ router.get('/', async (req, res) => {
 // @access  Public
 router.get('/:id', async (req, res) => {
   try {
-    const activite = await db.get('SELECT * FROM activite WHERE id = ?', [req.params.id]);
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [req.params.id]);
     
     if (!activite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
@@ -231,7 +231,7 @@ router.delete('/:id', [auth, adminAuth], async (req, res) => {
     const { id } = req.params;
 
     // Vérifier que l'activité existe
-    const existingActivite = await db.get('SELECT * FROM activite WHERE id = ?', [id]);
+    const existingActivite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
     if (!existingActivite) {
       return res.status(404).json({ message: 'Activité non trouvée' });
     }
@@ -314,10 +314,13 @@ router.post('/:id/register', auth, async (req, res) => {
 router.post('/:id/unregister', auth, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    let userId = req.user.id;
+    if (req.body.userId) {
+      userId = req.body.userId;
+    }
 
     // Vérifier que l'inscription existe
-    const existingRegistration = await db.get(
+    const existingRegistration = await db.getOneWithTimeout(
       'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
       [id, userId]
     );
@@ -326,12 +329,9 @@ router.post('/:id/unregister', auth, async (req, res) => {
       return res.status(404).json({ message: 'Vous n\'êtes pas inscrit à cette activité' });
     }
 
-    // Supprimer l'inscription
-    await db.run(
-     'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?',
-      ['registered', req.params.id, req.user.id]
-    );
-
+    // Supprimer la participation
+    await db.run('DELETE FROM participants WHERE eventId = ? AND userId = ?', [id, userId]);
+    
     res.json({ message: 'Désinscription réussie', registered: false });
   } catch (error) {
     console.error('Error unregistering from activite:', error);
@@ -345,7 +345,10 @@ router.post('/:id/unregister', auth, async (req, res) => {
 router.get('/:id/registration', auth, async (req, res) => {
   try {
     const { id } = req.params;
-    const userId = req.user.id;
+    let userId = req.user.id;
+    if (req.query.userId) {
+      userId = req.query.userId;
+    }
 
     // Vérifier si l'activité existe
     const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
@@ -358,7 +361,7 @@ router.get('/:id/registration', auth, async (req, res) => {
       'SELECT * FROM participants WHERE eventId = ? AND userId = ? AND status = ?',
       [id, userId, 'registered']
     );
-
+    console.log('registration: ' + registration + ' userId: ' + userId + ' id: ' + id);
     if (registration) {
       res.json({ registered: true, registeredAt: registration.registeredAt });
     } else {
@@ -373,7 +376,7 @@ router.get('/:id/registration', auth, async (req, res) => {
 // GET obtenir les participants à une activité
 // GET /api/activites/:id/participants
 // Requiert une authentification admin
-router.get('/:id/participants', adminAuth, async (req, res) => {
+router.get('/:id/participants', auth, async (req, res) => {
   try {
     const { id } = req.params;
 

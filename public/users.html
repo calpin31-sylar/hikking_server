@@ -214,6 +214,71 @@
             border-radius: 4px;
             background-color: rgba(0,0,0,0.05);
         }
+        .family-members-section {
+            margin: 15px 0;
+            padding: 15px;
+            background-color: rgba(240, 240, 240, 0.9);
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+        }
+        
+        .family-members-section h4 {
+            margin-top: 0;
+            color: #3498db;
+        }
+        
+        .family-members-buttons {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        
+        .family-member-row {
+            display: flex;
+            align-items: center;
+            padding: 5px;
+            border-radius: 4px;
+            background-color: rgba(255, 255, 255, 0.7);
+        }
+        
+        .register-user-btn {
+            background-color: #3498db;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            width: 30px;
+            height: 30px;
+            padding: 0;
+            margin-right: 15px;
+            cursor: pointer;
+            font-weight: bold;
+            transition: background-color 0.3s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        
+        .register-user-btn:hover {
+            background-color: #2980b9;
+        }
+        
+        .register-user-btn.success-btn {
+            background-color: #27ae60;
+        }
+        
+        .register-user-btn.error-btn {
+            background-color: #e74c3c;
+        }
+        
+        .user-name {
+            font-weight: 500;
+        }
+        
+        .user-name .user-badge {
+            font-size: 0.8em;
+            color: #7f8c8d;
+            margin-left: 5px;
+        }
     </style>
 </head>
 <body>
@@ -236,7 +301,9 @@
                     <h3>Détails de l'Activité</h3>
                     <div id="activity-details-content"></div>
                     <div id="activity-participants"></div>
-                    <button id="register-activity-btn">S'inscrire</button>
+                    <div id="family-members-section" class="family-members-section hidden">
+                        <!-- Sera rempli dynamiquement avec les membres de la famille -->
+                    </div>
                     <button id="unregister-activity-btn" class="hidden">Se désinscrire</button>
                     <button id="back-to-list-btn">Retour à la liste</button>
                     <div id="activity-action-message"></div>
@@ -303,10 +370,10 @@
         const adminBtn = document.getElementById('admin-btn');
         const activitiesList = document.getElementById('activities-list');
         const activityDetails = document.getElementById('activity-details');
-        const registerActivityBtn = document.getElementById('register-activity-btn');
         const unregisterActivityBtn = document.getElementById('unregister-activity-btn');
         const backToListBtn = document.getElementById('back-to-list-btn');
         const userNameEl = document.getElementById('user-name');
+        const familyMembersSection = document.getElementById('family-members-section');
         
         // Check authentication status on page load
         function checkAuth() {
@@ -418,7 +485,6 @@
                         <p><strong>Date de fin:</strong> ${sejourEndFormatted}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
                             <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
                         </div>
                     `;
@@ -451,7 +517,6 @@
                         <p><strong>Km:</strong> ${randoneeKm}<strong> Durée:</strong> ${randoneeDuree}<strong> Denivele:</strong> ${randoneeDenivele}<strong> Effort IBP:</strong> ${randoneeIBP}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
                             <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
                         </div>
                     `;
@@ -466,7 +531,6 @@
                         <p><strong>Date:</strong> ${formattedDate}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="register-activity-direct-btn" data-id="${activity.id}">S'inscrire</button>
                             <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
                         </div>
                     `;
@@ -475,34 +539,6 @@
                 
                 // Check registration status for this activity
                 checkActivityRegistrationStatus(activity.id);
-                
-                // Add event listener to the register button
-                const registerBtn = activityCard.querySelector('.register-activity-direct-btn');
-                registerBtn.addEventListener('click', async () => {
-                    try {
-                        const response = await fetchWithAuth(`${API_URL}/activites/${activity.id}/register`, {
-                            method: 'POST'
-                        });
-                        
-                        const data = await response.json();
-                        
-                        if (!response.ok) {
-                            throw new Error(data.message || 'Erreur lors de l\'inscription');
-                        }
-                        
-                        alert('Inscription réussie !');
-                        
-                        // Update the registration status indicator
-                        updateRegistrationStatus(activity.id, true);
-                        
-                        // Refresh activities list
-                        fetchActivities();
-                        
-                    } catch (error) {
-                        console.error('Register error:', error);
-                        alert(`Erreur: ${error.message}`);
-                    }
-                });
                 
                 // Add event listener to the view button
                 const viewBtn = activityCard.querySelector('.view-activity-btn');
@@ -537,29 +573,14 @@
         // Update the registration status indicator
         function updateRegistrationStatus(activityId, isRegistered) {
             const statusEl = document.getElementById(`registration-status-${activityId}`);
-            const registerBtn = document.querySelector(`.register-activity-direct-btn[data-id="${activityId}"]`);
             
             if (statusEl) {
                 if (isRegistered) {
                     statusEl.textContent = 'Vous êtes inscrit à cette activité';
                     statusEl.style.color = '#27ae60';
-                    
-                    if (registerBtn) {
-                        registerBtn.textContent = 'Déjà inscrit';
-                        registerBtn.disabled = true;
-                        registerBtn.style.backgroundColor = '#95a5a6';
-                        registerBtn.style.cursor = 'not-allowed';
-                    }
                 } else {
                     statusEl.textContent = 'Vous n\'êtes pas inscrit à cette activité';
                     statusEl.style.color = '#e74c3c';
-                    
-                    if (registerBtn) {
-                        registerBtn.textContent = 'S\'inscrire';
-                        registerBtn.disabled = false;
-                        registerBtn.style.backgroundColor = '';
-                        registerBtn.style.cursor = '';
-                    }
                 }
             }
         }
@@ -569,7 +590,7 @@
             try {
                 currentActivityId = activityId;
                 
-                const response = await fetch(`${API_URL}/activites/${activityId}`);
+                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}`);
                 
                 if (!response.ok) {
                     throw new Error('Erreur lors du chargement des détails de l\'activité');
@@ -581,16 +602,43 @@
                 const detailsContent = document.getElementById('activity-details-content');
                 const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
                 const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
-                
-                detailsContent.innerHTML = `
-                    <h3>${activity.titre}</h3>
+                if (activity.type === 'Randonnée') {
+                    // Récupérer les informations de la randonnée associée à l'activité
+                    const response = await fetchWithAuth(`${API_URL}/events/${activity.id_reference}`);
+                    if (!response.ok) {
+                        throw new Error('Erreur lors du chargement des informations de la randonnée');
+                    }
+
+                    const randonee = await response.json();
+                    detailsContent.innerHTML = `
+                        <h3>${randonee.title}</h3>
                     <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
                     <p><strong>Date d'activation:</strong> ${formattedDate}</p>
-                    <p><strong>Description:</strong> ${activity.commentaire || 'Aucune description'}</p>
-                `;
+                        <p><strong>Description:</strong> ${activity.commentaire || 'Aucune description'}</p>
+                    `;
+                } else if (activity.type === 'Séjour') {
+                    // Récupérer les informations du séjour associé à l'activité
+                    const response = await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`);
+                    if (!response.ok) {
+                        throw new Error('Erreur lors du chargement des informations du séjour');
+                    }
+
+                    const sejour = await response.json();
+                    detailsContent.innerHTML = `
+                        <h3>${sejour.title}</h3>
+                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <p><strong>Date de début:</strong> ${sejour.dateDebut}</p>
+                        <p><strong>Date de fin:</strong> ${sejour.dateFin}</p>
+                        <p><strong>Lieu:</strong> ${sejour.lieu}</p>
+                        <p><strong>Commentaire:</strong> ${activity.commentaire || 'Aucune description'}</p>
+                    `;
+                }
                 
                 // Check if user is registered
                 checkActivityRegistration(activityId);
+                
+                // Récupérer les membres de la famille pour l'inscription groupée
+                await fetchFamilyMembers();
                 
                 // Show details view and hide list view
                 activitiesList.classList.add('hidden');
@@ -616,31 +664,168 @@
                 
                 if (data.registered) {
                     // User is registered
-                    registerActivityBtn.classList.add('hidden');
                     unregisterActivityBtn.classList.remove('hidden');
                 } else {
                     // User is not registered
-                    registerActivityBtn.classList.remove('hidden');
                     unregisterActivityBtn.classList.add('hidden');
                 }
                 
             } catch (error) {
                 console.error('Check registration error:', error);
                 // Default to showing register button
-                registerActivityBtn.classList.remove('hidden');
                 unregisterActivityBtn.classList.add('hidden');
             }
         }
         
-        // Register for an activity
-        registerActivityBtn.addEventListener('click', async () => {
-            if (!currentActivityId) return;
-            
+        // Récupérer les membres de la famille (même nom de famille)
+        async function fetchFamilyMembers() {
             try {
-                const messageEl = document.getElementById('activity-action-message');
+                // On cache la section par défaut
+                familyMembersSection.classList.add('hidden');
                 
-                const response = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/register`, {
-                    method: 'POST'
+                // Récupérer le nom de famille de l'utilisateur connecté
+                const userLastName = userData.lastName;
+                if (!userLastName) return;
+                
+                // Appel API pour récupérer tous les utilisateurs
+                const response = await fetchWithAuth(`${API_URL}/admin/db/users`);
+                
+                if (!response.ok) {
+                    throw new Error('Erreur lors de la récupération des utilisateurs');
+                }
+                
+                const allUsers = await response.json();
+                
+                // Filtrer pour ne garder que les membres de la même famille (même nom de famille)
+                const familyMembers = allUsers.filter(user => 
+                    user.lastName === userLastName);
+                
+                // Vérifier le statut d'inscription pour chaque membre de la famille
+                const registrationStatuses = {};
+                
+                // D'abord l'utilisateur actuel
+                try {
+                    const userRegistrationResponse = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/registration?userId=${userData.id}`);
+                    const userRegistrationData = await userRegistrationResponse.json();
+                    registrationStatuses[userData.id] = userRegistrationData.registered || false;
+                    
+                    // Si l'utilisateur actuel est inscrit, afficher le bouton de désinscription
+                    if (registrationStatuses[userData.id]) {
+                        unregisterActivityBtn.classList.remove('hidden');
+                    } else {
+                        unregisterActivityBtn.classList.add('hidden');
+                    }
+                } catch (error) {
+                    console.error('Erreur lors de la vérification de l\'inscription de l\'utilisateur actuel:', error);
+                    registrationStatuses[userData.id] = false;
+                }
+                
+                // Ensuite pour les autres membres de la famille
+                for (const member of familyMembers) {
+                    if (member.id === userData.id) continue;
+                    
+                    try {
+                        const memberRegistrationResponse = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/registration?userId=${member.id}`);
+                        const memberRegistrationData = await memberRegistrationResponse.json();
+                        registrationStatuses[member.id] = memberRegistrationData.registered || false;
+                    } catch (error) {
+                        console.error(`Erreur lors de la vérification de l'inscription pour ${member.firstName}:`, error);
+                        registrationStatuses[member.id] = false;
+                    }
+                }
+                
+                // Créer la liste des membres avec boutons d'inscription/désinscription
+                let familyHTML = '';
+                          
+                if (familyMembers.length === 1) {
+                    familyHTML += `
+                        <h4>Gestion de votre inscription</h4>
+                        <div class="family-members-buttons">
+                    `;
+                } else {
+                    familyHTML += `
+                        <h4>Gestion des inscriptions familiales</h4>
+                        <div class="family-members-buttons">
+                    `;
+                }
+                
+                // Utilisateur actuel
+                const userButtonStatus = registrationStatuses[userData.id] 
+                    ? { text: "−", class: "success-btn", action: "unregister" } 
+                    : { text: "+", class: "", action: "register" };
+                    
+                familyHTML += `
+                    <div class="family-member-row" ${registrationStatuses[userData.id] ? 'style="background-color: rgba(39, 174, 96, 0.2);"' : ''}>
+                        <button class="register-user-btn ${userButtonStatus.class}" 
+                            data-user-id="${userData.id}"
+                            data-action="${userButtonStatus.action}">
+                            ${userButtonStatus.text}
+                        </button>
+                        <span class="user-name">${userData.firstName} ${userData.lastName} <span class="user-badge">(vous)</span></span>
+                    </div>
+                `;
+                
+                // Autres membres de la famille
+                for (const member of familyMembers) {
+                    if (member.id === userData.id) continue;
+                    
+                    const buttonStatus = registrationStatuses[member.id] 
+                        ? { text: "−", class: "success-btn", action: "unregister" } 
+                        : { text: "+", class: "", action: "register" };
+                    
+                    familyHTML += `
+                        <div class="family-member-row" ${registrationStatuses[member.id] ? 'style="background-color: rgba(39, 174, 96, 0.2);"' : ''}>
+                            <button class="register-user-btn ${buttonStatus.class}" 
+                                data-user-id="${member.id}"
+                                data-action="${buttonStatus.action}">
+                                ${buttonStatus.text}
+                            </button>
+                            <span class="user-name">${member.firstName} ${member.lastName}</span>
+                        </div>
+                    `;
+                }
+                
+                familyHTML += `</div>`;
+                
+                // Injecter le HTML et afficher la section
+                familyMembersSection.innerHTML = familyHTML;
+                familyMembersSection.classList.remove('hidden');
+                
+                // Ajouter les event listeners pour les boutons d'inscription/désinscription
+                document.querySelectorAll('.register-user-btn').forEach(button => {
+                    button.addEventListener('click', async function() {
+                        const userId = this.getAttribute('data-user-id');
+                        const action = this.getAttribute('data-action');
+                        
+                        if (action === 'register') {
+                            await registerUserForActivity(currentActivityId, userId, this);
+                        } else if (action === 'unregister') {
+                            await unregisterUserFromActivity(currentActivityId, userId, this);
+                        }
+                    });
+                });
+                
+            } catch (error) {
+                console.error('Fetch family members error:', error);
+                // En cas d'erreur, on cache la section
+                familyMembersSection.classList.add('hidden');
+            }
+        }
+        
+        // Fonction pour inscrire un utilisateur à une activité
+        async function registerUserForActivity(activityId, userId, buttonElement) {
+            try {
+                buttonElement.disabled = true;
+                buttonElement.textContent = "...";
+                
+                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/register`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userId: userId
+                    })
                 });
                 
                 const data = await response.json();
@@ -649,25 +834,129 @@
                     throw new Error(data.message || 'Erreur lors de l\'inscription');
                 }
                 
+                // Mise à jour immédiate du bouton et de la ligne
+                const parentRow = buttonElement.closest('.family-member-row');
+                buttonElement.textContent = "−";
+                buttonElement.classList.add('success-btn');
+                buttonElement.setAttribute('data-action', 'unregister');
+                buttonElement.disabled = false;
+                
+                if (parentRow) {
+                    parentRow.style.backgroundColor = 'rgba(39, 174, 96, 0.2)';
+                }
+                
+                // Afficher un message de succès
+                const messageEl = document.getElementById('activity-action-message');
                 messageEl.textContent = 'Inscription réussie !';
                 messageEl.className = 'success';
                 
-                // Update buttons
-                registerActivityBtn.classList.add('hidden');
-                unregisterActivityBtn.classList.remove('hidden');
+                // Si c'est l'utilisateur principal, afficher le bouton de désinscription global
+                if (userId === userData.id) {
+                    unregisterActivityBtn.classList.remove('hidden');
+                }
                 
-                // Refresh activities list
-                fetchActivities();
+                // Refresh activities list après un court délai
+                setTimeout(() => {
+                    fetchActivities();
+                    
+                    // Réinitialiser complètement la section des membres de la famille
+                    // seulement après un délai pour que les modifications visuelles immédiates soient visibles
+                    setTimeout(() => {
+                        fetchFamilyMembers();
+                    }, 500);
+                }, 500);
                 
             } catch (error) {
                 console.error('Register error:', error);
+                buttonElement.disabled = false;
+                buttonElement.textContent = "!";
+                buttonElement.classList.add('error-btn');
+                
                 const messageEl = document.getElementById('activity-action-message');
                 messageEl.textContent = error.message;
                 messageEl.className = 'error';
+                
+                // Rétablir l'état du bouton après un délai
+                setTimeout(() => {
+                    buttonElement.textContent = "+";
+                    buttonElement.classList.remove('error-btn');
+                }, 2000);
             }
-        });
+        }
         
-        // Unregister from an activity
+        // Fonction pour désinscrire un utilisateur d'une activité
+        async function unregisterUserFromActivity(activityId, userId, buttonElement) {
+            try {
+                buttonElement.disabled = true;
+                buttonElement.textContent = "...";
+                
+                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/unregister`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        userId: userId
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Erreur lors de la désinscription');
+                }
+                
+                // Mise à jour immédiate du bouton et de la ligne
+                const parentRow = buttonElement.closest('.family-member-row');
+                buttonElement.textContent = "+";
+                buttonElement.classList.remove('success-btn');
+                buttonElement.setAttribute('data-action', 'register');
+                buttonElement.disabled = false;
+                
+                if (parentRow) {
+                    parentRow.style.backgroundColor = '';
+                }
+                
+                // Afficher un message de succès
+                const messageEl = document.getElementById('activity-action-message');
+                messageEl.textContent = 'Désinscription réussie !';
+                messageEl.className = 'success';
+                
+                // Si c'est l'utilisateur principal, cacher le bouton de désinscription global
+                if (userId === userData.id) {
+                    unregisterActivityBtn.classList.add('hidden');
+                }
+                
+                // Refresh activities list après un court délai
+                setTimeout(() => {
+                    fetchActivities();
+                    
+                    // Réinitialiser complètement la section des membres de la famille
+                    // seulement après un délai pour que les modifications visuelles immédiates soient visibles
+                    setTimeout(() => {
+                        fetchFamilyMembers();
+                    }, 500);
+                }, 500);
+                
+            } catch (error) {
+                console.error('Unregister error:', error);
+                buttonElement.disabled = false;
+                buttonElement.textContent = "!";
+                buttonElement.classList.add('error-btn');
+                
+                const messageEl = document.getElementById('activity-action-message');
+                messageEl.textContent = error.message;
+                messageEl.className = 'error';
+                
+                // Rétablir l'état du bouton après un délai
+                setTimeout(() => {
+                    buttonElement.textContent = "−";
+                    buttonElement.classList.remove('error-btn');
+                }, 2000);
+            }
+        }
+        
+        // Unregister from an activity (bouton général - conservé pour compatibilité)
         unregisterActivityBtn.addEventListener('click', async () => {
             if (!currentActivityId) return;
             
@@ -687,9 +976,8 @@
                 messageEl.textContent = 'Désinscription réussie !';
                 messageEl.className = 'success';
                 
-                // Update buttons
-                registerActivityBtn.classList.remove('hidden');
-                unregisterActivityBtn.classList.add('hidden');
+                // Rafraîchir la liste des membres pour mettre à jour tous les statuts
+                fetchFamilyMembers();
                 
                 // Refresh activities list
                 fetchActivities();
