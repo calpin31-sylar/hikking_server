@@ -28,7 +28,8 @@ router.post(
     body('altitudeMax', 'L\'altitude maximum doit être un nombre positif').optional().isInt({ min: 0 }),
     body('denivele', 'Le dénivelé doit être un nombre positif').optional().isInt({ min: 0 }),
     body('visiorando', 'Le lien Visiorando est invalide').optional(),
-    body('distance', 'La distance doit être un nombre positif').optional().isFloat({ min: 0 })
+    body('distance', 'La distance doit être un nombre positif').optional().isFloat({ min: 0 }),
+    body('description', 'La description doit être une chaîne de caractères').optional().isString(),
   ],
   async (req, res) => {
     // Check for validation errors

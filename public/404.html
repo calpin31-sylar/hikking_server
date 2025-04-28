@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Page non trouvée - Application Randonnée</title>
+    <style>
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background-color: #f8f9fa;
+            color: #333;
+            margin: 0;
+            padding: 0;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            min-height: 100vh;
+            text-align: center;
+        }
+        .container {
+            max-width: 800px;
+            padding: 2rem;
+            background-color: white;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+        }
+        h1 {
+            color: #e74c3c;
+            margin-bottom: 1rem;
+            font-size: 2.5rem;
+        }
+        p {
+            margin-bottom: 1.5rem;
+            font-size: 1.1rem;
+            line-height: 1.6;
+        }
+        .mountain-icon {
+            font-size: 5rem;
+            color: #3498db;
+            margin-bottom: 1rem;
+        }
+        .btn {
+            display: inline-block;
+            background-color: #3498db;
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border-radius: 4px;
+            text-decoration: none;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        .btn:hover {
+            background-color: #2980b9;
+        }
+        .security-note {
+            margin-top: 2rem;
+            padding: 1rem;
+            background-color: #f1f1f1;
+            border-radius: 4px;
+            font-size: 0.9rem;
+            color: #666;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="mountain-icon">⛰️</div>
+        <h1>404 - Page non trouvée</h1>
+        <p>Oups ! Il semble que vous vous soyez égaré sur un sentier qui n'existe pas.</p>
+        <p>La page que vous recherchez a peut-être été déplacée, supprimée, ou n'a jamais existé.</p>
+        
+        <a href="/" class="btn">Retour à l'accueil</a>
+        
+        <div class="security-note">
+            <p>Pour votre sécurité, notre site surveille et valide toutes les URL et paramètres. 
+            Les URL non valides sont automatiquement redirigées vers cette page.</p>
+        </div>
+    </div>
+</body>
+</html> 

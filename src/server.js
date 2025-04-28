@@ -18,7 +18,7 @@ dotenv.config();
 console.log(process.env); //returns windows environment variables
 
 const app = express();
-const PORT = process.env.PORT || 18000;
+const PORT = process.env.PORT || 3000;
 
 // Create uploads directory if it doesn't exist
 const uploadsDir = path.join(__dirname, '../uploads');

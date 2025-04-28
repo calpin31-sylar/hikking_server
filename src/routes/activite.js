@@ -107,9 +107,9 @@ router.post('/', [auth, adminAuth], async (req, res) => {
     }
 
     // Valider que le type est un des types autorisés
-    const validTypes = ['Générale', 'Evenement', 'Séjour'];
+    const validTypes = ['Randonnée', 'Séjour', 'Repas', 'Autre'];
     if (!validTypes.includes(type)) {
-      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Générale, Evenement, Séjour' });
+      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Randonnée, Séjour, Atelier, Repas, Transport, Autre' });
     }
 
     // Insérer l'activité dans la base de données
@@ -159,9 +159,9 @@ router.put('/:id', [auth, adminAuth], async (req, res) => {
     // Valider que le type est un des types autorisés
     const validTypes = ['Générale', 'Evenement', 'Séjour'];
     if (!validTypes.includes(type)) {
-      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Générale, Evenement, Séjour' });
+      return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Randonnée, Séjour, Repas, Autre' });
     }
-
+   //TODO: Faire un table repas pour faire le choix du menu.
     // Mettre à jour l'activité
     await db.run(
       `UPDATE activite 

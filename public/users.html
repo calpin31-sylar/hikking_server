@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>MJC Rando - Activités</title>
     <!-- Font Awesome pour les icônes -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -298,7 +298,6 @@
             <div class="card">
                 <div id="activities-list"></div>
                 <div id="activity-details" class="hidden">
-                    <h3>Détails de l'Activité</h3>
                     <div id="activity-details-content"></div>
                     <div id="activity-participants"></div>
                     <div id="family-members-section" class="family-members-section hidden">
@@ -485,7 +484,7 @@
                         <p><strong>Date de fin:</strong> ${sejourEndFormatted}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 } else if (activity.type === 'Randonnée') {
@@ -517,7 +516,7 @@
                         <p><strong>Km:</strong> ${randoneeKm}<strong> Durée:</strong> ${randoneeDuree}<strong> Denivele:</strong> ${randoneeDenivele}<strong> Effort IBP:</strong> ${randoneeIBP}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 } else {
@@ -531,7 +530,7 @@
                         <p><strong>Date:</strong> ${formattedDate}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails</button>
+                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 }
@@ -611,10 +610,15 @@
 
                     const randonee = await response.json();
                     detailsContent.innerHTML = `
-                        <h3>${randonee.title}</h3>
+                        <h3>${randonee.name}</h3>
                     <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
-                    <p><strong>Date d'activation:</strong> ${formattedDate}</p>
-                        <p><strong>Description:</strong> ${activity.commentaire || 'Aucune description'}</p>
+                    <p><strong>Date:</strong> ${formattedDate}</p>
+                    <p><strong>Lieu:</strong> ${randonee.location}</p>
+                    <p><strong>Km:</strong> ${randonee.distance}</p>
+                    <p><strong>Durée:</strong> ${randonee.duration}</p>
+                    <p><strong>Denivele:</strong> ${randonee.denivele}</p>
+                    <p><strong>Effort IBP:</strong> ${randonee.effortIPB}</p>
+                    <p><strong>Description:</strong> ${activity.commentaire || 'Aucune description'}</p>
                     `;
                 } else if (activity.type === 'Séjour') {
                     // Récupérer les informations du séjour associé à l'activité

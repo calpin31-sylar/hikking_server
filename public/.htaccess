@@ -1,0 +1,116 @@
+# Activer le module de réécriture
+RewriteEngine On
+
+# Établir le dossier de base
+RewriteBase /
+
+# Rediriger en HTTPS si disponible (décommenter si nécessaire)
+# RewriteCond %{HTTPS} off
+# RewriteRule ^ https://%{HTTP_HOST}%{REQUEST_URI} [L,R=301]
+
+# Rediriger les URL avec // multiples vers une version canonique
+RewriteCond %{THE_REQUEST} //
+RewriteRule .* /$0 [R=301,L]
+
+# Rediriger les requêtes avec des barres obliques multiples
+RewriteCond %{REQUEST_URI} ^(.*)//(.*)$
+RewriteRule . %1/%2 [R=301,L]
+
+# Rediriger les requêtes avec index.html vers la racine
+RewriteRule ^index\.html$ / [R=301,L]
+
+# Rediriger les requêtes avec index.php vers la racine
+RewriteRule ^index\.php$ / [R=301,L]
+
+# Protection contre les scripts et injections
+RewriteCond %{QUERY_STRING} [^a-z0-9_]=(http|https|ftp):// [NC,OR]
+RewriteCond %{QUERY_STRING} [a-z0-9_]=(\.\.//?)+ [NC,OR]
+RewriteCond %{QUERY_STRING} [a-z0-9_]=/([a-z0-9_]/?)+ [NC,OR]
+RewriteCond %{QUERY_STRING} \=PHP[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12} [NC,OR]
+RewriteCond %{QUERY_STRING} (\.\./|\.\.) [OR]
+RewriteCond %{QUERY_STRING} ftp\: [NC,OR]
+RewriteCond %{QUERY_STRING} http\: [NC,OR] 
+RewriteCond %{QUERY_STRING} https\: [NC,OR] 
+RewriteCond %{QUERY_STRING} \=\|w\| [NC,OR] 
+RewriteCond %{QUERY_STRING} ^(.*)/self/(.*)$ [NC,OR] 
+RewriteCond %{QUERY_STRING} ^(.*)cPath=http://(.*)$ [NC,OR] 
+RewriteCond %{QUERY_STRING} (\<|%3C).*script.*(\>|%3E) [NC,OR] 
+RewriteCond %{QUERY_STRING} (<|%3C)([^s]*s)+cript.*(>|%3E) [NC,OR] 
+RewriteCond %{QUERY_STRING} (\<|%3C).*iframe.*(\>|%3E) [NC,OR] 
+RewriteCond %{QUERY_STRING} (<|%3C)([^i]*i)+frame.*(>|%3E) [NC,OR] 
+RewriteCond %{QUERY_STRING} base64_encode.*\(.*\) [NC,OR] 
+RewriteCond %{QUERY_STRING} base64_(en|de)code[^(]*\([^)]*\) [NC,OR] 
+RewriteCond %{QUERY_STRING} GLOBALS(=|\[|\%[0-9A-Z]{0,2}) [OR] 
+RewriteCond %{QUERY_STRING} _REQUEST(=|\[|\%[0-9A-Z]{0,2}) [OR] 
+RewriteCond %{QUERY_STRING} ^.*(\[|\]|\(|\)|<|>).* [NC,OR] 
+RewriteCond %{QUERY_STRING} (NULL|OUTFILE|LOAD_FILE) [OR] 
+RewriteCond %{QUERY_STRING} (\./|\../|\.../)+(motd|etc|bin) [NC,OR] 
+RewriteCond %{QUERY_STRING} (localhost|loopback|127\.0\.0\.1) [NC,OR] 
+RewriteCond %{QUERY_STRING} (<|>|'|%0A|%0D|%27|%3C|%3E|%00) [NC,OR] 
+RewriteCond %{QUERY_STRING} concat[^\(]*\( [NC,OR]
+RewriteCond %{QUERY_STRING} union([^s]*s)+elect [NC,OR] 
+RewriteCond %{QUERY_STRING} union([^a]*a)+ll([^s]*s)+elect [NC]
+RewriteRule ^(.*)$ - [F,L]
+
+# Ne pas afficher les fichiers .htaccess et autres fichiers sensibles
+<Files ~ "^\.ht">
+    Order allow,deny
+    Deny from all
+    Satisfy all
+</Files>
+
+<Files ~ "^\.git">
+    Order allow,deny
+    Deny from all
+    Satisfy all
+</Files>
+
+# Empêcher l'affichage du contenu des répertoires
+Options -Indexes
+
+# Activer le module 301 pour les erreurs 404
+ErrorDocument 404 /404.html
+
+# Définir les en-têtes de sécurité
+<IfModule mod_headers.c>
+    # Protection contre le clickjacking
+    Header always set X-Frame-Options "SAMEORIGIN"
+    
+    # Protection contre le MIME sniffing
+    Header always set X-Content-Type-Options "nosniff"
+    
+    # Protection XSS pour les anciens navigateurs
+    Header always set X-XSS-Protection "1; mode=block"
+    
+    # Durée de validité du cache (1 mois)
+    <FilesMatch "\.(ico|pdf|jpg|jpeg|png|gif|js|css)$">
+        Header set Cache-Control "max-age=2592000, public"
+    </FilesMatch>
+    
+    # Politique de sécurité du contenu (CSP)
+    Header always set Content-Security-Policy "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'"
+</IfModule>
+
+# Forcer le téléchargement de certains types de fichiers plutôt que leur affichage
+<FilesMatch "\.(pdf|doc|docx|xls|xlsx|zip|rar)$">
+    ForceType application/octet-stream
+    Header set Content-Disposition "attachment"
+</FilesMatch>
+
+# Pour les applications SPA: rediriger toutes les requêtes non-fichiers vers index.html
+<IfModule mod_rewrite.c>
+    RewriteEngine On
+    RewriteBase /
+    
+    # Si la requête n'est pas un fichier existant
+    RewriteCond %{REQUEST_FILENAME} !-f
+    
+    # Si la requête n'est pas un répertoire existant
+    RewriteCond %{REQUEST_FILENAME} !-d
+    
+    # Si la requête ne commence pas par /api
+    RewriteCond %{REQUEST_URI} !^/api
+    
+    # Rediriger vers index.html
+    RewriteRule ^ index.html [L]
+</IfModule> 

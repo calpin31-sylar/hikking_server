@@ -5,7 +5,7 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Administration Base de Données</title>
     <!-- Font Awesome pour les icônes -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
         body {
             font-family: Arial, sans-serif;
@@ -327,7 +327,7 @@
     <div class="tabs">
         <div class="tab active" data-tab="activites">Activités</div>
         <div class="tab" data-tab="users">Utilisateurs</div>
-        <div class="tab" data-tab="events">Événements</div>
+        <div class="tab" data-tab="events">Randonnées</div>
         <div class="tab" data-tab="participants">Participants</div>
         <div class="tab" data-tab="sejours">Séjours</div>
         <div class="tab" data-tab="create-event">Créer une randonnée</div>
@@ -343,29 +343,38 @@
     </div>
     
     <div id="events" class="tab-content">
-        <h2>Table des Événements</h2>
+        <h2>Liste des Randonnées</h2>
         
         <!-- Add filters section here -->
         <div class="filters" style="background: #f9f9f9; padding: 15px; border-radius: 8px; margin-bottom: 20px; border: 1px solid #ddd;">
             <h3>Filtres</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                 <div style="flex: 1;">
-                    <label for="filter-dateFrom">Date de début:</label>
-                    <input type="date" id="filter-dateFrom" style="width: 100%;">
-                </div>
-                <div style="flex: 1;">
-                    <label for="filter-dateTo">Date de fin:</label>
-                    <input type="date" id="filter-dateTo" style="width: 100%;">
-                </div>
-                <div style="flex: 1;">
-                    <label for="filter-difficulty">Difficulté:</label>
-                    <select id="filter-difficulty" style="width: 100%;">
-                        <option value="">Toutes les difficultés</option>
-                        <option value="facile">Facile</option>
-                        <option value="moyenne">Moyenne</option>
-                        <option value="difficile">Difficile</option>
+                    <label for="filter-year">Année:</label>
+                    <select id="filter-year" style="width: 100%;">
+                        <option value="">Toutes les années</option>
+                        <!-- Options will be dynamically generated -->
                     </select>
                 </div>
+                <div style="flex: 1;">
+                    <label for="filter-month">Mois:</label>
+                    <select id="filter-month" style="width: 100%;">
+                        <option value="">Tous les mois</option>
+                        <option value="0">Janvier</option>
+                        <option value="1">Février</option>
+                        <option value="2">Mars</option>
+                        <option value="3">Avril</option>
+                        <option value="4">Mai</option>
+                        <option value="5">Juin</option>
+                        <option value="6">Juillet</option>
+                        <option value="7">Août</option>
+                        <option value="8">Septembre</option>
+                        <option value="9">Octobre</option>
+                        <option value="10">Novembre</option>
+                        <option value="11">Décembre</option>
+                    </select>
+                </div>
+            
                 <div style="display: flex; align-items: flex-end;">
                     <button id="apply-filters" class="refresh-btn">Appliquer les filtres</button>
                 </div>
@@ -376,7 +385,7 @@
         
         <div id="event-participants-container" style="display:none; margin-top: 20px;">
             <h3 id="event-participants-title"></h3>
-            <button id="back-to-events" class="refresh-btn">Retour aux événements</button>
+            <button id="back-to-events" class="refresh-btn">Retour aux randonnées</button>
             <div id="event-participants-data"></div>
         </div>
     </div>
@@ -964,7 +973,7 @@
                     document.querySelector('.tab[data-tab="users"]').style.display = 'none';
                     document.querySelector('.tab[data-tab="create-event"]').style.display = 'none';
                     document.querySelector('.tab[data-tab="user-management"]').style.display = 'none';
-                    document.querySelector('.tab[data-tab="events"]').style.display = 'none';
+
                 } else {
                     // S'assurer que les onglets sont visibles pour les super admins
                     //document.querySelector('.tab[data-tab="activites"]').style.display = '';
@@ -1049,12 +1058,6 @@
                 const users = await usersResponse.json();
                 displayUsers(users);
                 
-                // Fetch events
-                const eventsResponse = await fetchWithAuth(`${API_URL}/admin/db/events`);
-                if (!eventsResponse.ok) throw new Error(`Erreur lors du chargement des événements: ${eventsResponse.statusText}`);
-                const events = await eventsResponse.json();
-                displayEvents(events);
-                
                 // Fetch participants
                 const participantsResponse = await fetchWithAuth(`${API_URL}/admin/db/participants`);
                 if (!participantsResponse.ok) throw new Error(`Erreur lors du chargement des participants: ${participantsResponse.statusText}`);
@@ -1072,6 +1075,154 @@
             document.querySelector('.tab[data-tab="users"]').addEventListener('click', () => {
                 fetchData();
             });
+
+        // Charger les Randonnées lorsqu'on accède à l'onglet
+        document.querySelector('.tab[data-tab="events"]').addEventListener('click', () => {
+            fetchRandonnees();
+            initYearOptions();
+        });
+
+        // Initialiser les options d'année pour le filtre
+        function initYearOptions() {
+            const yearSelect = document.getElementById('filter-year');
+            // Vider les options existantes sauf la première
+            while (yearSelect.options.length > 1) {
+                yearSelect.remove(1);
+            }
+            
+            // Ajouter les années de 2020 à l'année actuelle
+            const currentYear = new Date().getFullYear();
+            for (let year = currentYear; year >= 2020; year--) {
+                const option = document.createElement('option');
+                option.value = year;
+                option.textContent = year;
+                yearSelect.appendChild(option);
+            }
+        }
+
+        // Récupérer et afficher les randonnées avec filtres
+        async function fetchRandonnees() {
+            try {
+                // Update timestamp
+                const now = new Date();
+                timestampEl.textContent = `Dernière actualisation: ${now.toLocaleString()}`;
+                
+                // Récupérer les valeurs des filtres
+                const year = document.getElementById('filter-year').value;
+                const month = document.getElementById('filter-month').value;
+                
+                console.log('Filtres: année =', year, ', mois =', month);
+                
+                // Fetch events
+                const eventsResponse = await fetchWithAuth(`${API_URL}/admin/db/events`);
+                if (!eventsResponse.ok) throw new Error(`Erreur lors du chargement des randonnées: ${eventsResponse.statusText}`);
+                let randonnees = await eventsResponse.json();
+                
+                console.log('Randonnées chargées:', randonnees.length);
+
+                // Appliquer les filtres
+                if (year || month ) {
+                    randonnees = randonnees.filter(event => {
+                        if (!event.date) return false;
+                        
+                        const eventDate = new Date(event.date);
+                        const eventYear = eventDate.getFullYear();
+                        const eventMonth = eventDate.getMonth();
+                        
+                        // Filtrer par année si spécifié
+                        if (year && eventYear != year) {
+                            return false;
+                        }
+                        
+                        // Filtrer par mois si spécifié
+                        if (month !== '' && eventMonth != month) {
+                            return false;
+                        }
+                        
+                        return true;
+                    });
+                    
+                    console.log('Randonnées après filtrage:', randonnees.length);
+                }
+                
+                displayRandonnees(randonnees);
+                return true;
+            } catch (error) {
+                console.error('Error fetching randonnees:', error);
+                document.getElementById('events-data').innerHTML = `<div class="error">${error.message}</div>`;
+                return false;
+            }
+        }
+          // Add event listener for the filters button
+          document.getElementById('apply-filters').addEventListener('click', function() {
+            console.log('Bouton "Appliquer les filtres" cliqué');
+            fetchRandonnees();
+        });
+
+        // Display events in a table with updated title
+        function displayRandonnees(events) {
+            const eventsData = document.getElementById('events-data');
+            
+            if (!events || events.length === 0) {
+                eventsData.innerHTML = '<p>Aucune randonnée trouvée.</p>';
+                return;
+            }
+            
+            let html = '<table>';
+            html += '<tr><th>ID</th><th>Nom</th><th>Lieu</th><th>Point de départ</th><th>Date</th><th>Durée (h)</th><th>Difficulté</th><th>Créé par</th><th>Date Création</th><th>Actions</th></tr>';
+            
+            events.forEach(event => {
+                const eventDate = event.date ? new Date(event.date) : null;
+                const eventCreatedAt = event.createdAt ? new Date(event.createdAt) : null;
+                
+                html += `<tr>
+                    <td>${event.id || '-'}</td>
+                    <td>${event.name || '-'}</td>
+                    <td>${event.location || '-'}</td>
+                    <td>${event.startPoint || '-'}</td>
+                    <td>${eventDate ? eventDate.toLocaleString() : '-'}</td>
+                    <td>${event.duration || '-'}</td>
+                    <td>${event.difficulty || '-'}</td>
+                    <td>${event.createdBy || '-'}</td>
+                    <td>${eventCreatedAt ? eventCreatedAt.toLocaleString() : '-'}</td>
+                    <td>
+                        <button class="view-participants-btn" data-event-id="${event.id}" data-event-name="${event.name || 'Sans nom'}">Voir participants</button>
+                        <button class="notify-event-btn" data-event-id="${event.id}" data-event-name="${event.name || 'Sans nom'}">Envoyer notification</button>
+                        <button class="edit-event-btn" data-event-id="${event.id}">Modifier</button>
+                    </td>
+                </tr>`;
+            });
+            
+            html += '</table>';
+            eventsData.innerHTML = html;
+            
+            // Ajouter des gestionnaires d'événements pour les boutons
+            document.querySelectorAll('.view-participants-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const eventId = btn.getAttribute('data-event-id');
+                    const eventName = btn.getAttribute('data-event-name');
+                    fetchEventParticipants(eventId, eventName);
+                });
+            });
+            
+            // Ajouter des gestionnaires d'événements pour les boutons de notification
+            document.querySelectorAll('.notify-event-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const eventId = btn.getAttribute('data-event-id');
+                    const eventName = btn.getAttribute('data-event-name');
+                    sendEventNotification(eventId, eventName);
+                });
+            });
+            
+            // Ajouter des gestionnaires d'événements pour les boutons de modification
+            document.querySelectorAll('.edit-event-btn').forEach(btn => {
+                btn.addEventListener('click', () => {
+                    const eventId = btn.getAttribute('data-event-id');
+                    fetchEventForEdit(eventId);
+                });
+            });
+        }
+        
         // Display users in a table
         function displayUsers(users) {
             const usersData = document.getElementById('users-data');
@@ -1869,8 +2020,9 @@
             }
         }
         
-        // Gestionnaires d'événements pour les séjours
-        document.addEventListener('DOMContentLoaded', function() {
+            // Gestionnaires d'événements pour les séjours
+            document.addEventListener('DOMContentLoaded', function() {
+            
             // Bouton pour créer un nouveau séjour
             const createSejourBtn = document.getElementById('create-sejour-btn');
             if (createSejourBtn) {
@@ -1882,7 +2034,7 @@
             if (closeSejourModalBtn) {
                 closeSejourModalBtn.addEventListener('click', () => {
                     document.getElementById('sejour-modal').style.display = 'none';
-        });
+                });
             }
         
             // Soumettre le formulaire de séjour
@@ -2313,8 +2465,18 @@
             document.getElementById('password-modal').style.display = 'none';
         });
         
+ 
+        // Add event listeners
+        document.getElementById('refresh-data').addEventListener('click', fetchData);
+        document.getElementById('back-to-events').addEventListener('click', () => {
+            document.getElementById('event-participants-container').style.display = 'none';
+            document.getElementById('events-data').style.display = 'block';
+        });
+        
+      
         // Initial data load
         fetchData();
+
     </script>
     
     <!-- Modal pour changer le mot de passe -->
@@ -3026,6 +3188,201 @@
                 console.error('Éléments de la modale non trouvés dans le DOM');
             }
         }
+    </script>
+
+    <script>
+        // Fetch and display an event for editing
+        async function fetchEventForEdit(eventId) {
+            try {
+                console.log('Récupération de l\'événement pour modification:', eventId);
+                
+                // Fetch the event details
+                const response = await fetchWithAuth(`${API_URL}/events/${eventId}`);
+                if (!response.ok) throw new Error(`Erreur lors du chargement de l'événement: ${response.statusText}`);
+                const event = await response.json();
+                
+                console.log('Événement récupéré:', event);
+                
+                // Fill the form with the event data
+                document.getElementById('edit-event-id').value = event.id;
+                document.getElementById('edit-event-name').value = event.name || '';
+                document.getElementById('edit-event-location').value = event.location || '';
+                document.getElementById('edit-event-startPoint').value = event.startPoint || '';
+                
+                // Format date for datetime-local input
+                if (event.date) {
+                    const dateObj = new Date(event.date);
+                    const formattedDate = dateObj.toISOString().slice(0, 16);
+                    document.getElementById('edit-event-date').value = formattedDate;
+                }
+                
+                document.getElementById('edit-event-duration').value = event.duration || '';
+                document.getElementById('edit-event-difficulty').value = event.difficulty || '';
+                document.getElementById('edit-event-description').value = event.description || '';
+                
+                // Technical information
+                document.getElementById('edit-event-effortIPB').value = event.effortIPB || '';
+                document.getElementById('edit-event-technicite').value = event.technicite || '';
+                document.getElementById('edit-event-risques').value = event.risques || '';
+                document.getElementById('edit-event-altitudeMin').value = event.altitudeMin || '';
+                document.getElementById('edit-event-altitudeMax').value = event.altitudeMax || '';
+                document.getElementById('edit-event-denivele').value = event.denivele || '';
+                document.getElementById('edit-event-distance').value = event.distance || '';
+                document.getElementById('edit-event-visiorando').value = event.visiorando || '';
+                
+                // Switch to the edit tab - use the tab click event to switch
+                const editTab = document.querySelector('.tab[data-tab="edit-event"]');
+                if (editTab) {
+                    // Make the tab visible if it's hidden
+                    editTab.style.display = '';
+                    // Trigger a click on the tab to activate it
+                    editTab.click();
+                } else {
+                    console.error('Edit event tab not found');
+                }
+                
+            } catch (error) {
+                console.error('Error fetching event for edit:', error);
+                alert(`Erreur lors de la récupération de l'événement: ${error.message}`);
+            }
+        }
+
+        // Handle event form submissions
+        document.getElementById('create-event-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const messageEl = document.getElementById('create-event-message');
+            
+            try {
+                // Collect form data
+                const eventData = {
+                    name: document.getElementById('event-name').value,
+                    location: document.getElementById('event-location').value,
+                    startPoint: document.getElementById('event-startPoint').value,
+                    date: document.getElementById('event-date').value,
+                    duration: document.getElementById('event-duration').value,
+                    difficulty: document.getElementById('event-difficulty').value,
+                    description: document.getElementById('event-description').value,
+                    
+                    // Technical information
+                    effortIPB: document.getElementById('event-effortIPB').value || null,
+                    technicite: document.getElementById('event-technicite').value || null,
+                    risques: document.getElementById('event-risques').value || null,
+                    altitudeMin: document.getElementById('event-altitudeMin').value || null,
+                    altitudeMax: document.getElementById('event-altitudeMax').value || null,
+                    denivele: document.getElementById('event-denivele').value || null,
+                    distance: document.getElementById('event-distance').value || null,
+                    visiorando: document.getElementById('event-visiorando').value || null
+                };
+                
+                // Send data to API
+                const response = await fetchWithAuth(`${API_URL}/events`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(eventData)
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Erreur lors de la création de l\'événement');
+                }
+                
+                // Display success message
+                messageEl.textContent = data.message || 'Événement créé avec succès';
+                messageEl.className = 'success';
+                
+                // Clear form
+                this.reset();
+                
+                // Reload events after a short delay
+                setTimeout(() => {
+                    fetchRandonnees();
+                    // Switch to events tab
+                    const eventsTab = document.querySelector('.tab[data-tab="events"]');
+                    if (eventsTab) {
+                        eventsTab.click();
+                    }
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Error creating event:', error);
+                messageEl.textContent = error.message;
+                messageEl.className = 'error';
+            }
+        });
+        
+        // Handle edit event form submission
+        document.getElementById('edit-event-form').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const messageEl = document.getElementById('edit-event-message');
+            const eventId = document.getElementById('edit-event-id').value;
+            
+            try {
+                // Collect form data
+                const eventData = {
+                    name: document.getElementById('edit-event-name').value,
+                    location: document.getElementById('edit-event-location').value,
+                    startPoint: document.getElementById('edit-event-startPoint').value,
+                    date: document.getElementById('edit-event-date').value,
+                    duration: document.getElementById('edit-event-duration').value,
+                    difficulty: document.getElementById('edit-event-difficulty').value,
+                    description: document.getElementById('edit-event-description').value,
+                    
+                    // Technical information
+                    effortIPB: document.getElementById('edit-event-effortIPB').value || null,
+                    technicite: document.getElementById('edit-event-technicite').value || null,
+                    risques: document.getElementById('edit-event-risques').value || null,
+                    altitudeMin: document.getElementById('edit-event-altitudeMin').value || null,
+                    altitudeMax: document.getElementById('edit-event-altitudeMax').value || null,
+                    denivele: document.getElementById('edit-event-denivele').value || null,
+                    distance: document.getElementById('edit-event-distance').value || null,
+                    visiorando: document.getElementById('edit-event-visiorando').value || null
+                };
+                
+                // Send data to API
+                const response = await fetchWithAuth(`${API_URL}/events/${eventId}`, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify(eventData)
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Erreur lors de la mise à jour de l\'événement');
+                }
+                
+                // Display success message
+                messageEl.textContent = data.message || 'Événement mis à jour avec succès';
+                messageEl.className = 'success';
+                
+                // Reload events after a short delay
+                setTimeout(() => {
+                    fetchRandonnees();
+                    // Switch to events tab
+                    const eventsTab = document.querySelector('.tab[data-tab="events"]');
+                    if (eventsTab) {
+                        eventsTab.click();
+                    }
+                }, 1500);
+                
+            } catch (error) {
+                console.error('Error updating event:', error);
+                messageEl.textContent = error.message;
+                messageEl.className = 'error';
+            }
+        });
+        
+        // Cancel edit button
+        document.getElementById('cancel-edit-btn').addEventListener('click', () => {
+            // Switch to events tab
+            const eventsTab = document.querySelector('.tab[data-tab="events"]');
+            if (eventsTab) {
+                eventsTab.click();
+            }
+        });
     </script>
 </body>
 </html> 
