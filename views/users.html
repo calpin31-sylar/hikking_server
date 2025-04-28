@@ -1,0 +1,60 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Mes Activités</title>
+    <link rel="stylesheet" href="/css/styles.css">
+    <link rel="stylesheet" href="/css/users.css">
+</head>
+<body>
+    <nav class="navbar">
+        <div class="logo">Hiking Club</div>
+        <div class="nav-right">
+            <div class="user-info">
+                <span id="user-name">Utilisateur</span>
+            </div>
+            <button id="admin-btn" class="hidden">Administration</button>
+            <button id="logout-btn">Déconnexion</button>
+        </div>
+    </nav>
+
+    <div class="container">
+        <h1>Mes Activités</h1>
+        
+        <div class="section">
+            <h2>Événements à venir</h2>
+            <div id="events-list" class="events-list">
+                <!-- La liste des événements sera affichée ici -->
+                <p>Chargement des événements...</p>
+            </div>
+            
+            <div id="event-details" class="event-details hidden">
+                <div id="event-details-content"></div>
+                <div id="event-participants" class="participants"></div>
+                <div class="event-actions">
+                    <button id="register-event-btn">S'inscrire</button>
+                    <button id="cancel-registration-btn" class="hidden">Annuler l'inscription</button>
+                    <button id="back-to-list-btn">Retour à la liste</button>
+                </div>
+                <p id="event-action-message" class="message"></p>
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Mes inscriptions</h2>
+            <p id="user-events-message">Chargement de vos événements...</p>
+            <div id="user-events-list" class="events-list">
+                <!-- La liste des événements de l'utilisateur sera affichée ici -->
+            </div>
+        </div>
+        
+        <div class="section">
+            <h2>Gestion de ma famille</h2>
+            <p>Fonctionnalité à venir...</p>
+        </div>
+    </div>
+
+    <script src="/js/users.js"></script>
+</body>
+</html> 

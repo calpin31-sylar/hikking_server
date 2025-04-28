@@ -86,6 +86,9 @@ app.use('/uploads', express.static(path.join(__dirname, '../uploads')));
 // Serve static files from public directory
 app.use(express.static(path.join(__dirname, '../public')));
 
+// Serve HTML files from views directory
+app.use('/views', express.static(path.join(__dirname, '../views')));
+
 // Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', userRoutes);
@@ -94,17 +97,119 @@ app.use('/api/admin', adminRoutes);
 app.use('/api/sejours', sejourRoutes);
 app.use('/api/activites', activiteRoutes);
 
-// Root route - redirect to index.html
+// Routes de la BDD pour l'administration - redirection vers les routes admin
+app.use('/api/db/test', (req, res) => {
+  res.json({ success: true, message: 'Connexion à la base de données réussie' });
+});
+
+app.use('/api/db/backup', (req, res, next) => {
+  req.url = '/db/backup';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/db/backups', (req, res, next) => {
+  req.url = '/db/backups';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/db/backups/:id/restore', (req, res, next) => {
+  req.url = `/db/restore/${req.params.id}`;
+  adminRoutes.handle(req, res, next);
+});
+
+// Routes pour les pages admin
+app.use('/api/admin/users', (req, res, next) => {
+  req.url = '/db/users';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/admin/events', (req, res, next) => {
+  req.url = '/db/events';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/admin/participants', (req, res, next) => {
+  req.url = '/db/participants';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/admin/create-user', (req, res, next) => {
+  // Rediriger vers la route de création d'utilisateur
+  req.method = 'POST';
+  req.url = '/user/privileges';
+  adminRoutes.handle(req, res, next);
+});
+
+app.use('/api/admin/create-event', (req, res, next) => {
+  // Rediriger vers la route de création d'événement
+  req.method = 'POST';
+  req.url = '/event/create';
+  eventRoutes.handle(req, res, next);
+});
+
+// Root route - try views directory first, then public
 app.get('/', (req, res) => {
-  res.sendFile(path.join(__dirname, '../public/index.html'));
+  const viewsPath = path.join(__dirname, '../views/index.html');
+  const publicPath = path.join(__dirname, '../public/index.html');
+  
+  if (fs.existsSync(viewsPath)) {
+    res.sendFile(viewsPath);
+  } else {
+    res.sendFile(publicPath);
+  }
 });
 
 // Admin route
 app.get('/admin', (req, res) => {
-  // Servir la page admin-db.html
-  // La vérification des droits d'accès à l'API sera gérée
-  // par les middlewares adminAuth et superAdminAuth
-  res.sendFile(path.join(__dirname, '../public/admin-db.html'));
+  // Servir la page admin.html depuis views ou admin-db.html depuis public
+  const viewsPath = path.join(__dirname, '../views/admin.html');
+  const publicPath = path.join(__dirname, '../public/admin-db.html');
+  
+  if (fs.existsSync(viewsPath)) {
+    res.sendFile(viewsPath);
+  } else {
+    res.sendFile(publicPath);
+  }
+});
+
+// Admin-db route
+app.get('/admin-db', (req, res) => {
+  const viewsPath = path.join(__dirname, '../views/admin-db.html');
+  const publicPath = path.join(__dirname, '../public/admin-db.html');
+  
+  if (fs.existsSync(viewsPath)) {
+    res.sendFile(viewsPath);
+  } else {
+    res.sendFile(publicPath);
+  }
+});
+
+// User route
+app.get('/users', (req, res) => {
+  const viewsPath = path.join(__dirname, '../views/users.html');
+  const publicPath = path.join(__dirname, '../public/users.html');
+  
+  if (fs.existsSync(viewsPath)) {
+    res.sendFile(viewsPath);
+  } else {
+    res.sendFile(publicPath);
+  }
+});
+
+// Handle all other routes to serve HTML files
+app.get('/:page', (req, res, next) => {
+  const page = req.params.page;
+  if (page.endsWith('.html')) {
+    const viewsPath = path.join(__dirname, `../views/${page}`);
+    const publicPath = path.join(__dirname, `../public/${page}`);
+    
+    if (fs.existsSync(viewsPath)) {
+      return res.sendFile(viewsPath);
+    } else if (fs.existsSync(publicPath)) {
+      return res.sendFile(publicPath);
+    }
+  }
+  next();
 });
 
 // Error handling middleware

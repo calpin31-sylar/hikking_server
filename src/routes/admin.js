@@ -293,6 +293,78 @@ router.get('/db/backup', (req, res) => {
   }
 });
 
+// POST version pour les applications MVC modernes
+router.post('/db/backup', (req, res) => {
+  try {
+    // Ensure backup directory exists
+    const backupDir = path.join(__dirname, '../../data/backups');
+    if (!fs.existsSync(backupDir)) {
+      fs.mkdirSync(backupDir, { recursive: true });
+    }
+    
+    // Create backup filename with timestamp
+    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const backupFilename = `hiking_backup_${timestamp}.db`;
+    const backupPath = path.join(backupDir, backupFilename);
+    const dbPath = path.join(__dirname, '../../data/hiking.db');
+    
+    // Check if source database exists
+    if (!fs.existsSync(dbPath)) {
+      return res.status(404).json({
+        success: false,
+        message: 'Base de données source introuvable'
+      });
+    }
+    
+    // Create stream to copy database file
+    const readStream = fs.createReadStream(dbPath);
+    const writeStream = fs.createWriteStream(backupPath);
+    
+    readStream.on('error', (err) => {
+      console.error('Database backup - read stream error:', err);
+      return res.status(500).json({
+        success: false,
+        message: `Erreur lors de la lecture de la base de données: ${err.message}`
+      });
+    });
+    
+    writeStream.on('error', (err) => {
+      console.error('Database backup - write stream error:', err);
+      return res.status(500).json({
+        success: false,
+        message: `Erreur lors de l'écriture de la sauvegarde: ${err.message}`
+      });
+    });
+    
+    writeStream.on('finish', () => {
+      // Get file stats
+      const stats = fs.statSync(backupPath);
+      
+      res.json({
+        success: true,
+        message: `Sauvegarde créée avec succès: ${backupFilename}`,
+        backupPath: backupPath,
+        backup: {
+          id: backupFilename,
+          filename: backupFilename,
+          size: stats.size,
+          date: new Date().toISOString()
+        }
+      });
+    });
+    
+    // Perform the backup
+    readStream.pipe(writeStream);
+    
+  } catch (error) {
+    console.error('Database backup exception:', error);
+    res.status(500).json({ 
+      success: false, 
+      message: `Exception lors de la sauvegarde: ${error.message}` 
+    });
+  }
+});
+
 // @route   GET /api/admin/db/backups
 // @desc    Get a list of all database backups
 // @access  Public (for testing purposes only, should be secured in production)
@@ -303,13 +375,13 @@ router.get('/db/backups', (req, res) => {
     // Check if backup directory exists
     if (!fs.existsSync(backupDir)) {
       fs.mkdirSync(backupDir, { recursive: true });
-      return res.json({ backups: [] });
+      return res.json([]);
     }
     
     // Get list of backup files
     fs.readdir(backupDir, (err, files) => {
       if (err) {
-        logDbError(err, 'List backups error');
+        console.error('List backups error:', err);
         return res.status(500).json({
           success: false,
           message: `Erreur lors de la lecture du répertoire de sauvegardes: ${err.message}`
@@ -323,10 +395,10 @@ router.get('/db/backups', (req, res) => {
             const filePath = path.join(backupDir, file);
             const stats = fs.statSync(filePath);
             return {
+              id: file,
               filename: file,
-              path: filePath,
               size: stats.size,
-              created: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ':')).toISOString()
+              date: new Date(file.replace('hiking_backup_', '').replace('.db', '').replace(/-/g, ':')).toISOString()
             };
           } catch (err) {
             console.error(`Error processing backup file ${file}:`, err);
@@ -334,12 +406,12 @@ router.get('/db/backups', (req, res) => {
           }
         })
         .filter(backup => backup !== null)
-        .sort((a, b) => new Date(b.created) - new Date(a.created));
+        .sort((a, b) => new Date(b.date) - new Date(a.date));
       
-      res.json({ backups: backups });
+      res.json(backups);
     });
   } catch (error) {
-    logDbError(error, 'List backups exception');
+    console.error('List backups exception:', error);
     res.status(500).json({ 
       success: false, 
       message: `Exception lors de la récupération des sauvegardes: ${error.message}` 
@@ -409,6 +481,72 @@ router.get('/db/restore/:filename', (req, res) => {
     });
   } catch (error) {
     logDbError(error, 'Restore exception');
+    res.status(500).json({ 
+      success: false, 
+      message: `Exception lors de la restauration: ${error.message}` 
+    });
+  }
+});
+
+// POST version pour l'application MVC
+router.post('/db/restore/:filename', (req, res) => {
+  try {
+    const filename = req.params.filename;
+    const backupDir = path.join(__dirname, '../../data/backups');
+    const backupPath = path.join(backupDir, filename);
+    const dbPath = path.join(__dirname, '../../data/hiking.db');
+    
+    // Check if backup file exists
+    if (!fs.existsSync(backupPath)) {
+      return res.status(404).json({
+        success: false,
+        message: `Fichier de sauvegarde introuvable: ${filename}`
+      });
+    }
+    
+    // Close current database connection to allow overwriting
+    db.close((err) => {
+      if (err) {
+        console.error('Database close error during restore:', err);
+        return res.status(500).json({
+          success: false,
+          message: `Erreur lors de la fermeture de la base de données: ${err.message}`
+        });
+      }
+      
+      // Create a backup of the current database before restoring
+      const timestampBeforeRestore = new Date().toISOString().replace(/[:.]/g, '-');
+      const preRestoreBackup = `hiking_pre_restore_${timestampBeforeRestore}.db`;
+      const preRestoreBackupPath = path.join(backupDir, preRestoreBackup);
+      
+      try {
+        fs.copyFileSync(dbPath, preRestoreBackupPath);
+      } catch (copyErr) {
+        console.error('Error creating pre-restore backup:', copyErr);
+        // Continue even if pre-restore backup fails
+      }
+      
+      // Copy backup file to main database
+      fs.copyFile(backupPath, dbPath, (copyErr) => {
+        if (copyErr) {
+          console.error('Restore copy error:', copyErr);
+          return res.status(500).json({
+            success: false,
+            message: `Erreur lors de la restauration: ${copyErr.message}`
+          });
+        }
+        
+        // Reopen database connection using the reconnect function from db module
+        const reconnectedDb = require('../db').reconnect();
+        
+        res.json({
+          success: true,
+          message: `Base de données restaurée avec succès depuis: ${filename}`
+        });
+      });
+    });
+  } catch (error) {
+    console.error('Restore exception:', error);
     res.status(500).json({ 
       success: false, 
       message: `Exception lors de la restauration: ${error.message}` 

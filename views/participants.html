@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Gestion des Participants</title>
+    <link rel="stylesheet" href="/css/participants.css">
+</head>
+<body>
+    <div id="participants" class="tab-content">
+        <h2>Participants aux Activités</h2>
+        
+        <!-- Sélection de l'activité -->
+        <div class="filters">
+            <h3>Sélectionner une activité</h3>
+            <div class="filter-group">
+                <div>
+                    <label for="activite-select">Activité:</label>
+                    <select id="activite-select">
+                        <option value="">Sélectionner une activité</option>
+                    </select>
+                </div>
+                <div>
+                    <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Table des participants -->
+        <div id="participants-data"></div>
+    </div>
+
+    <script src="/js/participants.js"></script>
+</body>
+</html> 

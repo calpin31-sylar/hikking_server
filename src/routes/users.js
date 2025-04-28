@@ -118,6 +118,36 @@ router.get('/activities', auth, async (req, res) => {
   }
 });
 
+// @route   GET /api/users/family
+// @desc    Get family members for the authenticated user
+// @access  Private
+router.get('/family', auth, async (req, res) => {
+  try {
+    console.log('DEBUG: Récupération des membres de famille pour userId:', req.user.id);
+    
+    // Récupérer les membres de la famille de l'utilisateur
+    const sql = `SELECT id, firstName, lastName, email, profilePicture
+                FROM users
+                WHERE parent_id = ?
+                ORDER BY firstName ASC`;
+                
+    db.all(sql, [req.user.id], (err, rows) => {
+      if (err) {
+        console.error('ERROR: Erreur SQL lors de la récupération des membres de famille:', err.message);
+        return res.status(500).json({ message: 'Erreur serveur' });
+      }
+      
+      console.log('DEBUG: Membres de famille trouvés pour l\'utilisateur:', rows.length);
+      
+      // Renvoyer les membres de la famille
+      res.json(rows);
+    });
+  } catch (error) {
+    console.error('ERROR: Exception dans la route /family:', error);
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
 // Error handler for multer
 router.use((err, req, res, next) => {
   if (err instanceof multer.MulterError) {

@@ -1,0 +1,105 @@
+.tab-content {
+    padding: 20px;
+}
+
+.filters {
+    background: #f9f9f9;
+    padding: 15px;
+    border-radius: 8px;
+    margin-bottom: 20px;
+    border: 1px solid #ddd;
+}
+
+.filters h3 {
+    margin-top: 0;
+    margin-bottom: 15px;
+}
+
+.filters .filter-group {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+}
+
+.filters .filter-group > div {
+    flex: 2;
+}
+
+.filters select {
+    width: 100%;
+    padding: 8px;
+    border: 1px solid #ddd;
+    border-radius: 4px;
+}
+
+.refresh-btn {
+    padding: 8px 16px;
+    background-color: #4CAF50;
+    color: white;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+}
+
+.refresh-btn:hover {
+    background-color: #45a049;
+}
+
+table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 20px;
+}
+
+table th, table td {
+    padding: 12px;
+    text-align: left;
+    border-bottom: 1px solid #ddd;
+}
+
+table th {
+    background-color: #f5f5f5;
+    font-weight: bold;
+}
+
+.status-registered {
+    color: green;
+    font-weight: bold;
+}
+
+.status-canceled {
+    color: red;
+    font-weight: bold;
+}
+
+.status-attended {
+    color: blue;
+    font-weight: bold;
+}
+
+.change-status-btn {
+    padding: 6px 12px;
+    margin: 2px;
+    border: none;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 0.9em;
+}
+
+.change-status-btn[data-status="attended"] {
+    background-color: #4CAF50;
+    color: white;
+}
+
+.change-status-btn[data-status="canceled"] {
+    background-color: #f44336;
+    color: white;
+}
+
+.error {
+    color: red;
+    padding: 10px;
+    background-color: #ffebee;
+    border-radius: 4px;
+    margin: 10px 0;
+} 

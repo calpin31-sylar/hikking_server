@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Administration Base de Données</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="/css/admin-db.css">
+</head>
+<body>
+    <h1>Administration Base de Données</h1>
+    
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
+        <a href="/views/index.html" class="back-link">← Retour à l'accueil</a>
+        <button id="logout-btn" class="refresh-btn" style="margin: 0; display: flex; align-items: center; gap: 5px;"><i class="fa-solid fa-right-from-bracket"></i> Déconnexion</button>
+    </div>
+    
+    <button id="refresh-data" class="refresh-btn">Actualiser les données</button>
+    <div id="timestamp" class="timestamp"></div>
+    
+    <div class="tabs">
+        <div class="tab active" data-tab="users">Utilisateurs</div>
+        <div class="tab" data-tab="events">Événements</div>
+        <div class="tab" data-tab="participants">Participants</div>
+        <div class="tab" data-tab="sejours">Séjours</div>
+        <div class="tab" data-tab="activites">Activités</div>
+        <div class="tab" data-tab="create-event">Créer une randonnée</div>
+        <div class="tab" data-tab="edit-event" style="display: none;">Modifier une randonnée</div>
+        <div class="tab" data-tab="user-management">Gestion des utilisateurs</div>
+        <div class="tab" data-tab="debug">Débogage SQLite</div>
+        <div class="tab" data-tab="backup">Sauvegarde & Restauration</div>
+    </div>
+    
+    <div id="users" class="tab-content active">
+        <h2>Table des Utilisateurs</h2>
+        <div id="users-data"></div>
+    </div>
+    
+    <div id="events" class="tab-content">
+        <h2>Table des Événements</h2>
+        
+        <!-- Add filters section here -->
+        <div class="filters">
+            <h3>Filtres</h3>
+            <div class="filters-container">
+                <div class="filter-item">
+                    <label for="filter-dateFrom">Date de début:</label>
+                    <input type="date" id="filter-dateFrom">
+                </div>
+                <div class="filter-item">
+                    <label for="filter-dateTo">Date de fin:</label>
+                    <input type="date" id="filter-dateTo">
+                </div>
+                <div class="filter-item">
+                    <label for="filter-difficulty">Difficulté:</label>
+                    <select id="filter-difficulty">
+                        <option value="">Toutes les difficultés</option>
+                        <option value="facile">Facile</option>
+                        <option value="moyenne">Moyenne</option>
+                        <option value="difficile">Difficile</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button id="apply-filters" class="refresh-btn">Appliquer les filtres</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="events-data"></div>
+        
+        <div id="event-participants-container">
+            <h3 id="event-participants-title"></h3>
+            <button id="back-to-events" class="refresh-btn">Retour aux événements</button>
+            <div id="event-participants-data"></div>
+        </div>
+    </div>
+    
+    <div id="participants" class="tab-content">
+        <h2>Participants aux Activités</h2>
+        
+        <!-- Sélection de l'activité -->
+        <div class="filters">
+            <h3>Sélectionner une activité</h3>
+            <div class="filters-container">
+                <div class="filter-item wide">
+                    <label for="activite-select">Activité:</label>
+                    <select id="activite-select">
+                        <option value="">Sélectionner une activité</option>
+                    </select>
+                </div>
+                <div class="filter-actions">
+                    <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
+                </div>
+            </div>
+        </div>
+        
+        <div id="participants-data"></div>
+    </div>
+    
+    <div id="sejours" class="tab-content">
+        <h2>Gestion des Séjours</h2>
+        <div id="sejours-data"></div>
+    </div>
+    
+    <div id="activites" class="tab-content">
+        <h2>Gestion des Activités</h2>
+        <div id="activites-data"></div>
+    </div>
+    
+    <div id="create-event" class="tab-content">
+        <h2>Créer une nouvelle randonnée</h2>
+        <form id="create-event-form">
+            <div class="form-group">
+                <label for="event-title">Titre:</label>
+                <input type="text" id="event-title" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="event-description">Description:</label>
+                <textarea id="event-description" rows="4" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="event-date">Date:</label>
+                <input type="datetime-local" id="event-date" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="event-location">Lieu:</label>
+                <input type="text" id="event-location" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="event-difficulty">Difficulté:</label>
+                <select id="event-difficulty" required>
+                    <option value="facile">Facile</option>
+                    <option value="moyenne">Moyenne</option>
+                    <option value="difficile">Difficile</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="event-max-participants">Nombre maximum de participants:</label>
+                <input type="number" id="event-max-participants" min="1" max="100" value="20">
+            </div>
+            
+            <button type="submit" class="submit-btn">Créer la randonnée</button>
+        </form>
+        <div id="create-event-result"></div>
+    </div>
+    
+    <div id="edit-event" class="tab-content">
+        <h2>Modifier la randonnée</h2>
+        <form id="edit-event-form">
+            <input type="hidden" id="edit-event-id">
+            
+            <div class="form-group">
+                <label for="edit-event-title">Titre:</label>
+                <input type="text" id="edit-event-title" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-event-description">Description:</label>
+                <textarea id="edit-event-description" rows="4" required></textarea>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-event-date">Date:</label>
+                <input type="datetime-local" id="edit-event-date" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-event-location">Lieu:</label>
+                <input type="text" id="edit-event-location" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-event-difficulty">Difficulté:</label>
+                <select id="edit-event-difficulty" required>
+                    <option value="facile">Facile</option>
+                    <option value="moyenne">Moyenne</option>
+                    <option value="difficile">Difficile</option>
+                </select>
+            </div>
+            
+            <div class="form-group">
+                <label for="edit-event-max-participants">Nombre maximum de participants:</label>
+                <input type="number" id="edit-event-max-participants" min="1" max="100">
+            </div>
+            
+            <button type="submit" class="submit-btn">Mettre à jour la randonnée</button>
+        </form>
+        <div id="edit-event-result"></div>
+    </div>
+    
+    <div id="user-management" class="tab-content">
+        <h2>Gestion des Utilisateurs</h2>
+        
+        <h3>Créer un nouvel utilisateur</h3>
+        <form id="create-user-form">
+            <div class="form-group">
+                <label for="user-firstName">Prénom:</label>
+                <input type="text" id="user-firstName" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="user-lastName">Nom:</label>
+                <input type="text" id="user-lastName" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="user-email">Email:</label>
+                <input type="email" id="user-email" required>
+            </div>
+            
+            <div class="form-group">
+                <label for="user-password">Mot de passe:</label>
+                <input type="password" id="user-password" required>
+            </div>
+            
+            <div class="form-group">
+                <label>Permissions:</label>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="user-admin">
+                    <label for="user-admin">Administrateur</label>
+                </div>
+                <div class="checkbox-group">
+                    <input type="checkbox" id="user-organizer">
+                    <label for="user-organizer">Organisateur</label>
+                </div>
+            </div>
+            
+            <button type="submit" class="submit-btn">Créer l'utilisateur</button>
+        </form>
+        <div id="create-user-result"></div>
+    </div>
+    
+    <div id="debug" class="tab-content">
+        <h2>Debug de la Base de Données</h2>
+        <button id="test-connection-btn" class="test-btn">Tester la connexion</button>
+        <div id="debug-result"></div>
+    </div>
+    
+    <div id="backup" class="tab-content">
+        <h2>Gestion des Sauvegardes</h2>
+        <button id="create-backup-btn" class="backup-btn">Créer une sauvegarde</button>
+        <div id="backup-list"></div>
+    </div>
+
+    <script src="/js/admin-db.js"></script>
+</body>
+</html> 
