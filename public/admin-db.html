@@ -3026,8 +3026,7 @@
                     <td>${statusHtml}</td>
                     <td>${registeredAt}</td>
                     <td>
-                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="attended">Marquer présent</button>
-                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-status="canceled">Annuler</button>
+                        <button class="change-status-btn" data-participant-id="${participant.id}" data-user-id="${participant.userId}" data-name="${fullName}" data-status="canceled">Annuler</button>
                     </td>
                 </tr>`;
             });
@@ -3040,19 +3039,20 @@
                 btn.addEventListener('click', async () => {
                     const participantId = btn.getAttribute('data-participant-id');
                     const userId = btn.getAttribute('data-user-id');
-                    const newStatus = btn.getAttribute('data-status');
+                    const name = btn.getAttribute('data-name');
                     
-                    if (confirm(`Êtes-vous sûr de vouloir changer le statut du participant #${participantId} à "${newStatus}" ?`)) {
+                    
+                    
+                    if (confirm(`Êtes-vous sûr de vouloir annuler la participation de ${name} ?`)) {
                         try {
-                            const response = await fetch(`${API_URL}/activites/${activiteId}/participants/${participantId}/status`, {
-                                method: 'PATCH',
+                            const response = await fetchWithAuth(`${API_URL}/activites/${activiteId}/unregister`, {
+                                method: 'POST',
                                 headers: {
                                     'Content-Type': 'application/json',
                                     'x-auth-token': token
                                 },
                                 body: JSON.stringify({
-                                    userId,
-                                    status: newStatus
+                                    userId: participantId
                                 })
                             });
                             
@@ -3063,9 +3063,9 @@
                             
                             // Rafraîchir les données après mise à jour
                             fetchActiviteParticipants(activiteId);
-                            alert('Statut du participant mis à jour avec succès');
+                            alert('Participant annulé avec succès');
                         } catch (error) {
-                            console.error('Erreur lors de la mise à jour du statut:', error);
+                            console.error('Erreur lors de l\'annulation du participant:', error);
                             alert(`Erreur: ${error.message}`);
                         }
                     }
