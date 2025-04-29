@@ -157,7 +157,7 @@ router.put('/:id', [auth, adminAuth], async (req, res) => {
     }
 
     // Valider que le type est un des types autorisés
-    const validTypes = ['Générale', 'Evenement', 'Séjour'];
+    const validTypes = ['Randonnée', 'Séjour', 'Repas', 'Autre'];
     if (!validTypes.includes(type)) {
       return res.status(400).json({ message: 'Type d\'activité invalide. Types autorisés : Randonnée, Séjour, Repas, Autre' });
     }
