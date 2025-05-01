@@ -51,6 +51,8 @@ class AdminModel {
                 localStorage.setItem('adminAccessError', 'Accès refusé. Vous n\'avez pas les droits d\'administrateur ou d\'organisateur.');
                 window.location.href = '/users.html';
                 return false;
+            } else {
+                 console.log(user);
             }
             
             // Mettre à jour le localStorage avec les informations à jour de l'utilisateur
@@ -712,4 +714,4 @@ class AdminModel {
 }
 
 // Export the model
-const adminModel = new AdminModel(); 
+//const adminModel = new AdminModel(); 

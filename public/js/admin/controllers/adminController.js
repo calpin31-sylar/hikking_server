@@ -1,9 +1,9 @@
 // Admin Controller - Functions for handling events and interactions
 
-class AdminController {
-    constructor(model, view) {
-        this.model = model;
-        this.view = view;
+class AdminController {   
+    constructor() {
+        this.model = new AdminModel();
+        this.view = new AdminView();
         
         // Initialize event listeners
         this.initEventListeners();
@@ -242,8 +242,33 @@ class AdminController {
                 return;
             }
             
-            // Hide tabs based on admin rights
-            if (adminRights.superAdmin !== true) {
+            
+            // Display tabs based on admin rights
+            if (adminRights.superAdmin === 1) {
+                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="events"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="debug"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="backup"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="users"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="create-event"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="user-management"]').style.display = 'block';
+            } else if (adminRights.admin === 1) {             
+                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="events"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="debug"]').style.display = 'none';
+                document.querySelector('.tab[data-tab="backup"]').style.display = 'none';
+                document.querySelector('.tab[data-tab="users"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="create-event"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="user-management"]').style.display = 'block';
+            } else if (adminRights.organizer === 1) {
+                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
+                document.querySelector('.tab[data-tab="events"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="debug"]').style.display = 'none';
                 document.querySelector('.tab[data-tab="backup"]').style.display = 'none';
                 document.querySelector('.tab[data-tab="users"]').style.display = 'none';
@@ -731,9 +756,9 @@ class AdminController {
 }
 
 // Create and export the controller
-const adminController = new AdminController(adminModel, adminView);
+const adminController = new AdminController();
 
 // Initialize the controller when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {
     adminController.init();
-}); 
+});

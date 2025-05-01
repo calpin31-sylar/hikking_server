@@ -450,4 +450,4 @@ class AdminView {
 }
 
 // Export the instance
-const adminView = new AdminView(); 
+//const adminView = new AdminView(); 
