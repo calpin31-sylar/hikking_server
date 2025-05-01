@@ -449,5 +449,5 @@ class AdminView {
     }
 }
 
-// Export the view
+// Export the instance
 const adminView = new AdminView(); 

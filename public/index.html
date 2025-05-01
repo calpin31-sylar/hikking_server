@@ -136,7 +136,10 @@
             <h2>Connexion</h2>
             <form id="login-form">
                 <input type="email" id="login-email" placeholder="Email" required>
-                <input type="password" id="login-password" placeholder="Mot de passe" required>
+                <div style="position: relative;">
+                    <input type="password" id="login-password" placeholder="Mot de passe" required>
+                    <i id="togglePassword" class="fa-solid fa-eye-slash" style="position: absolute; right: 10px; top: 50%; transform: translateY(-50%); cursor: pointer; color: #666;"></i>
+                </div>
                 <button type="submit"><i class="fa-solid fa-sign-in-alt"></i> Se connecter</button>
                 <div id="login-message"></div>
             </form>
@@ -222,6 +225,20 @@
                 window.location.href = 'users.html';
             }
         }
+        
+        // Toggle password visibility
+        const togglePassword = document.getElementById('togglePassword');
+        const passwordInput = document.getElementById('login-password');
+        
+        togglePassword.addEventListener('click', function () {
+            // Change le type de l'input (password <-> text)
+            const type = passwordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+            passwordInput.setAttribute('type', type);
+            
+            // Change l'icône (œil barré <-> œil)
+            this.classList.toggle('fa-eye-slash');
+            this.classList.toggle('fa-eye');
+        });
         
         // Login form submission
         loginForm.addEventListener('submit', async (e) => {

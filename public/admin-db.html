@@ -98,10 +98,15 @@
                         <option value="">Sélectionner une activité</option>
                     </select>
                 </div>
-                <div style="display: flex; align-items: flex-end;">
-                    <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
-                    <button id="add-participant-btn" class="refresh-btn" style="margin-left: 10px;">Ajouter un participant</button>
-                </div>
+            </div>
+            
+            <!-- Boutons d'action -->
+            <div style="margin-top: 15px; display: flex; gap: 10px;">
+                <button id="load-participants-btn" class="refresh-btn">Charger les participants</button>
+                <button id="add-participant-btn" class="refresh-btn">Ajouter un participant</button>
+                <button id="generate-pdf-btn" class="refresh-btn" style="display: flex; align-items: center; gap: 5px;">
+                    <i class="fa-solid fa-file-pdf"></i> Générer PDF
+                </button>
             </div>
         </div>
         
@@ -590,6 +595,10 @@
             </div>
         </div>
     </div>
+    
+    <!-- Import jsPDF libraries -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.28/jspdf.plugin.autotable.min.js"></script>
     
     <!-- Import model, view and controller files -->
     <script src="js/admin/models/adminModel.js"></script>

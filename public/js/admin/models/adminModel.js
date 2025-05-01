@@ -647,13 +647,16 @@ class AdminModel {
             console.log(`Making API call to unregister user ${userId} from activity ${activityId}`);
             
             // Try to find the correct API endpoint
-            let endpoint = `${this.API_URL}/activites/${activityId}/participant/${userId}`;
+            let endpoint = `${this.API_URL}/activites/${activityId}/unregister`;
             
             const response = await this.fetchWithAuth(endpoint, {
-                method: 'DELETE',
+                method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
-                }
+                },
+                body: JSON.stringify({
+                    userId: userId
+                })
             });
             
             console.log('Unregister response status:', response.status);
@@ -682,7 +685,7 @@ class AdminModel {
         try {
             console.log(`Making API call to register user ${userId} to activity ${activityId}`);
             
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activityId}/participants/add`, {
+            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activityId}/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
