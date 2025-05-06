@@ -237,7 +237,7 @@ router.delete('/:id', [auth, adminAuth], async (req, res) => {
     }
 
     // Supprimer les inscriptions à cette activité
-    await db.run('DELETE FROM activite_user WHERE activiteId = ?', [id]);
+    await db.run('DELETE FROM participants WHERE eventId = ?', [id]);
     
     // Supprimer l'activité
     await db.run('DELETE FROM activite WHERE id = ?', [id]);

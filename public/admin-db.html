@@ -552,7 +552,7 @@
                             <input type="text" id="activite-titre" placeholder="Titre de l'activité" required>
                             
                             <label for="activite-type">Type*:</label>
-                            <select id="activite-type" required onchange="loadReferenceOptions()">
+                            <select id="activite-type">
                                 <option value="">Sélectionner un type</option>
                                 <option value="Randonnée">Randonnée</option>
                                 <option value="Evenement">Événement</option>
@@ -560,7 +560,7 @@
                             </select>
                             
                             <label for="activite-reference">ID de référence:</label>
-                            <select id="activite-reference" onchange="updateTitreFromReference()">
+                            <select id="activite-reference">
                                 <option value="">Sélectionner une référence</option>
                             </select>
                         </div>
@@ -604,5 +604,6 @@
     <script src="js/admin/models/adminModel.js"></script>
     <script src="js/admin/views/adminView.js"></script>
     <script src="js/admin/controllers/adminController.js"></script>
+    
 </body>
 </html> 

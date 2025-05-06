@@ -467,17 +467,12 @@ class AdminModel {
     // Basculer l'état actif d'une activité
     async toggleActivite(activiteId) {
         try {
-            // D'abord récupérer l'activité actuelle
-            const activite = await this.fetchActiviteForEdit(activiteId);
-            
-            // Inverser l'état actif
-            const newState = !activite.actif;
-            
-            // Mettre à jour l'activité
-            return await this.updateActivite(activiteId, {
-                ...activite,
-                actif: newState
+            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activiteId}/toggle`, {
+                method: 'PATCH'
             });
+            if (!response.ok) {
+                throw new Error(`Erreur lors de la mise à jour de l'activité: ${response.statusText}`);
+            }
         } catch (error) {
             console.error('Error toggling activite:', error);
             throw error;

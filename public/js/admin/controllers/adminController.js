@@ -128,6 +128,11 @@ class AdminController {
             
             this.fetchActivites({ type, dateDebut, actif });
         });
+        
+        // Create activite button
+        document.getElementById('create-activite-btn').addEventListener('click', () => {
+            this.showActiviteModal();
+        });
     }
     
     // Initialize event handlers for dynamically created elements
@@ -171,7 +176,7 @@ class AdminController {
         document.querySelectorAll('.edit-activite-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const activiteId = btn.getAttribute('data-activite-id');
-                this.fetchActiviteForEdit(activiteId);
+                this.model.fetchActiviteForEdit(activiteId);
             });
         });
         
@@ -180,7 +185,7 @@ class AdminController {
             btn.addEventListener('click', () => {
                 const activiteId = btn.getAttribute('data-activite-id');
                 if (confirm('Êtes-vous sûr de vouloir supprimer cette activité ?')) {
-                    this.deleteActivite(activiteId);
+                    this.model.deleteActivite(activiteId);
                 }
             });
         });
@@ -189,7 +194,7 @@ class AdminController {
         document.querySelectorAll('.toggle-activite-btn').forEach(btn => {
             btn.addEventListener('click', () => {
                 const activiteId = btn.getAttribute('data-activite-id');
-                this.toggleActivite(activiteId);
+                this.model.toggleActivite(activiteId);
             });
         });
         
@@ -753,10 +758,156 @@ class AdminController {
             document.getElementById('add-participant-message').textContent = `Erreur: ${error.message}`;
         }
     }
+    
+    // Show activite modal for creation
+    async showActiviteModal(activite = null) {
+        // Réinitialiser le formulaire
+        document.getElementById('activite-form').reset();
+        document.getElementById('activite-id').value = '';
+        document.getElementById('activite-form-message').innerHTML = '';
+        document.getElementById('activite-type').onchange = () => this.loadReferenceOptions();
+        document.getElementById('activite-reference').onchange = () => this.updateTitreFromReference();
+        
+        // Définir le titre du modal
+        document.getElementById('activite-modal-title').textContent = activite ? 'Modifier une activité' : 'Créer une nouvelle activité';
+        
+        // Si on modifie une activité existante, remplir le formulaire
+        if (activite) {
+            document.getElementById('activite-id').value = activite.id;
+            document.getElementById('activite-titre').value = activite.titre || '';
+            document.getElementById('activite-type').value = activite.type || '';
+            document.getElementById('activite-reference').value = activite.reference || '';
+            document.getElementById('activite-date').value = activite.date ? activite.date.split('T')[0] : '';
+            document.getElementById('activite-actif').checked = activite.actif;
+            document.getElementById('activite-commentaire').value = activite.commentaire || '';
+                     // Charger les options de référence pour le type sélectionné
+             this.loadReferenceOptions();
+        
+           
+        }
+
+        // Afficher le modal
+        document.getElementById('activite-modal').style.display = 'block';
+        
+        // Ajouter les écouteurs d'événements pour le modal
+        document.getElementById('close-activite-modal').addEventListener('click', () => {
+            document.getElementById('activite-modal').style.display = 'none';
+        });
+        
+        // Gérer la soumission du formulaire
+        document.getElementById('activite-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            
+            // Récupérer les données du formulaire
+            // titre, type, date_activation, commentaire, id_reference, actif
+            const activiteData = {
+                titre: document.getElementById('activite-titre').value,
+                type: document.getElementById('activite-type').value,
+                id_reference: document.getElementById('activite-reference').value,
+                date_activation: document.getElementById('activite-date').value,
+                actif: document.getElementById('activite-actif').checked,
+                commentaire: document.getElementById('activite-commentaire').value
+            };
+            
+            try {
+                let result;
+                if (activite) {
+                    // Mettre à jour une activité existante
+                    result = await this.model.updateActivite(activite.id, activiteData);
+                } else {
+                    // Créer une nouvelle activité
+                    result = await this.model.createActivite(activiteData);
+                }
+                
+                // Afficher un message de succès
+                document.getElementById('activite-form-message').innerHTML = `
+                    <div class="success-message">
+                        ${activite ? 'Activité mise à jour avec succès.' : 'Activité créée avec succès.'}
+                    </div>
+                `;
+                
+                // Recharger la liste des activités après un court délai
+                setTimeout(() => {
+                    document.getElementById('activite-modal').style.display = 'none';
+                    this.fetchActivites();
+                }, 1500);
+                
+            } catch (error) {
+                // Afficher un message d'erreur
+                document.getElementById('activite-form-message').innerHTML = `
+                    <div class="error-message">
+                        Erreur: ${error.message}
+                    </div>
+                `;
+            }
+        });
+    }
+    
+    // Load reference options based on activity type
+    async loadReferenceOptions() {
+        const type = document.getElementById('activite-type').value;
+        const referenceSelect = document.getElementById('activite-reference');
+        
+        // Vider les options actuelles
+        referenceSelect.innerHTML = '<option value="">Sélectionner une référence</option>';
+        console.log("Type sélectionné:", type);
+        if (!type) return;
+        
+        try {
+            let options = [];
+            
+            // Charger les références selon le type
+            if (type === 'Randonnée') {
+                console.log("Chargement des références pour les randonnées");
+                const events = await this.model.fetchEvents();
+                options = events.map(event => ({
+                    id: event.id,
+                    name: `${event.name || 'Sans nom'} (${new Date(event.date).toLocaleDateString()})`
+                }));
+            } else if (type === 'Séjour') {
+                console.log("Chargement des références pour les séjours");
+                const sejours = await this.model.fetchSejours();
+                options = sejours.map(sejour => ({
+                    id: sejour.id,
+                    name: `${sejour.titre || 'Sans titre'} (${sejour.lieu || 'Sans lieu'})`
+                }));
+            } else if (type === 'Evenement') {
+                console.log("Type 'Evenement' sélectionné - aucune référence à charger");
+                // Pour les événements, on n'a pas besoin de références
+            }
+            
+            console.log(`${options.length} options trouvées pour le type ${type}`);
+            
+            // Ajouter les options au select
+            options.forEach(option => {
+                const optionElement = document.createElement('option');
+                optionElement.value = option.id;
+                optionElement.textContent = option.name;
+                referenceSelect.appendChild(optionElement);
+            });
+            
+        } catch (error) {
+            console.error('Erreur lors du chargement des références:', error);
+        }
+    }
+    
+    // Update titre from reference
+    updateTitreFromReference() {
+        const referenceSelect = document.getElementById('activite-reference');
+        const titreInput = document.getElementById('activite-titre');
+        
+        if (referenceSelect.value && !titreInput.value) {
+            const selectedOption = referenceSelect.options[referenceSelect.selectedIndex];
+            titreInput.value = selectedOption.textContent || '';
+        }
+    }
 }
 
 // Create and export the controller
 const adminController = new AdminController();
+
+// Make controller globally accessible
+window.adminController = adminController;
 
 // Initialize the controller when DOM is loaded
 document.addEventListener('DOMContentLoaded', () => {

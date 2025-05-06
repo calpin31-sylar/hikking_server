@@ -390,7 +390,13 @@ class AdminView {
         
         console.log('Participants data:', participants);
         
+        // Ajouter le nombre total de participants
+        const nombreTotal = participants.length;
+        
         let html = `
+            <div class="nombre-total" style="margin-bottom: 15px; font-weight: bold; font-size: 16px;">
+                Nombre total de participants: ${nombreTotal}
+            </div>
             <div class="table-container">
                 <table class="data-table">
                     <thead>
