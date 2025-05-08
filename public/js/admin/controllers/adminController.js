@@ -146,6 +146,22 @@ class AdminController {
             });
         });
         
+        // Edit activite buttons
+        document.querySelectorAll('.edit-activite-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const activiteId = btn.getAttribute('data-activite-id');
+                console.log("Bouton Modifier cliqué pour l'activité:", activiteId);
+                try {
+                    const activite = await this.model.fetchActiviteForEdit(activiteId);
+                    console.log("Activité récupérée:", activite);
+                    await this.showActiviteModal(activite);
+                } catch (error) {
+                    console.error('Erreur lors de la récupération de l\'activité:', error);
+                    alert(`Erreur lors de la récupération de l'activité: ${error.message}`);
+                }
+            });
+        });
+        
         // Edit event buttons
         document.querySelectorAll('.edit-event-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -169,14 +185,6 @@ class AdminController {
                 if (confirm('Êtes-vous sûr de vouloir supprimer ce séjour ?')) {
                     this.deleteSejour(sejourId);
                 }
-            });
-        });
-        
-        // Edit activite buttons
-        document.querySelectorAll('.edit-activite-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const activiteId = btn.getAttribute('data-activite-id');
-                this.model.fetchActiviteForEdit(activiteId);
             });
         });
         
@@ -298,6 +306,7 @@ class AdminController {
         try {
             const activites = await this.model.fetchActivites();
             this.view.populateActivitesSelect(activites);
+            this.initDynamicEventHandlers();
         } catch (error) {
             console.error('Error loading activities for select:', error);
         }
@@ -761,29 +770,30 @@ class AdminController {
     
     // Show activite modal for creation
     async showActiviteModal(activite = null) {
-        // Réinitialiser le formulaire
-        document.getElementById('activite-form').reset();
-        document.getElementById('activite-id').value = '';
-        document.getElementById('activite-form-message').innerHTML = '';
-        document.getElementById('activite-type').onchange = () => this.loadReferenceOptions();
-        document.getElementById('activite-reference').onchange = () => this.updateTitreFromReference();
+        console.log("Affichage du modal create ou edit pour l'activité:", activite);
         
         // Définir le titre du modal
         document.getElementById('activite-modal-title').textContent = activite ? 'Modifier une activité' : 'Créer une nouvelle activité';
         
         // Si on modifie une activité existante, remplir le formulaire
-        if (activite) {
+        if (activite !== null) {
+            console.log("Activité à modifier:", activite);
             document.getElementById('activite-id').value = activite.id;
             document.getElementById('activite-titre').value = activite.titre || '';
             document.getElementById('activite-type').value = activite.type || '';
-            document.getElementById('activite-reference').value = activite.reference || '';
-            document.getElementById('activite-date').value = activite.date ? activite.date.split('T')[0] : '';
-            document.getElementById('activite-actif').checked = activite.actif;
+            document.getElementById('activite-reference').value = activite.id_reference || '';
+            document.getElementById('activite-date').value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
+            document.getElementById('activite-actif').checked = activite.actif === 1;
             document.getElementById('activite-commentaire').value = activite.commentaire || '';
-                     // Charger les options de référence pour le type sélectionné
-             this.loadReferenceOptions();
-        
-           
+            
+            // Charger les options de référence pour le type sélectionné
+            await this.loadReferenceOptions();
+        } else {
+            console.log("Création d'une nouvelle activité");
+            // Réinitialiser le formulaire
+            document.getElementById('activite-form').reset();
+            document.getElementById('activite-id').value = '';
+            document.getElementById('activite-form-message').innerHTML = '';
         }
 
         // Afficher le modal
@@ -793,13 +803,19 @@ class AdminController {
         document.getElementById('close-activite-modal').addEventListener('click', () => {
             document.getElementById('activite-modal').style.display = 'none';
         });
+
+        // Ajouter l'écouteur pour le changement de type
+        const typeSelect = document.getElementById('activite-type');
+        // Supprimer l'ancien écouteur s'il existe
+        typeSelect.removeEventListener('change', this.handleTypeChange);
+        // Ajouter le nouvel écouteur
+        typeSelect.addEventListener('change', this.handleTypeChange.bind(this));
         
         // Gérer la soumission du formulaire
         document.getElementById('activite-form').addEventListener('submit', async (event) => {
             event.preventDefault();
             
             // Récupérer les données du formulaire
-            // titre, type, date_activation, commentaire, id_reference, actif
             const activiteData = {
                 titre: document.getElementById('activite-titre').value,
                 type: document.getElementById('activite-type').value,
@@ -843,15 +859,21 @@ class AdminController {
         });
     }
     
+    // Nouvelle méthode pour gérer le changement de type
+    async handleTypeChange() {
+        console.log("Type d'activité changé");
+        await this.loadReferenceOptions();
+    }
+
     // Load reference options based on activity type
     async loadReferenceOptions() {
+        console.log("Chargement des options de référence");
         const type = document.getElementById('activite-type').value;
         const referenceSelect = document.getElementById('activite-reference');
         
         // Vider les options actuelles
         referenceSelect.innerHTML = '<option value="">Sélectionner une référence</option>';
         console.log("Type sélectionné:", type);
-        if (!type) return;
         
         try {
             let options = [];
