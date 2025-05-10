@@ -314,19 +314,20 @@
     <script>
         // Array of beautiful mountain background images
         const mountainBackgrounds = [
-            "https://images.unsplash.com/photo-1519681393784-d120267933ba?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Blue mountain at night
-            "https://images.unsplash.com/photo-1454496522488-7a8e488e8606?ixlib=rb-4.0.3&auto=format&fit=crop&w=1476&q=80", // Sunny mountains with lake
-            "https://images.unsplash.com/photo-1486870591958-9b9d0d1dda99?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80", // Mountain road
-            "https://images.unsplash.com/photo-1536768139911-e290a59011e4?ixlib=rb-4.0.3&auto=format&fit=crop&w=1471&q=80", // Mountain in clouds
-            "https://images.unsplash.com/photo-1464822759023-fed622ff2c3b?ixlib=rb-4.0.3&auto=format&fit=crop&w=1470&q=80"  // Mountain peak
+            "img/backgrounds/background1.jpg",
+            "img/backgrounds/background2.jpg",
+            "img/backgrounds/background3.jpg",
+            "img/backgrounds/background4.jpg",
+            "img/backgrounds/background5.jpg"
         ];
         
         // Function to set a random mountain background
         function setRandomMountainBackground() {
             const randomIndex = Math.floor(Math.random() * mountainBackgrounds.length);
             const selectedBackground = mountainBackgrounds[randomIndex];
-            
+            document.querySelector('.background-container').style.backgroundImage = `url(${selectedBackground})`;
             // Apply the background image to the ::before pseudo-element
+            /*
             document.styleSheets[0].insertRule(`
                 body::before {
                     content: "";
@@ -347,6 +348,7 @@
                     transition: opacity 1s ease;
                 }
             `, 0);
+            */
         }
         
         // Call the function when the page loads
@@ -618,7 +620,7 @@
                     <p><strong>Durée:</strong> ${randonee.duration}</p>
                     <p><strong>Denivele:</strong> ${randonee.denivele}</p>
                     <p><strong>Effort IBP:</strong> ${randonee.effortIPB}</p>
-                    <p><strong>Description:</strong> ${activity.commentaire || 'Aucune description'}</p>
+                    <p><strong>Description:</strong> ${randonee.description || 'Aucune description'}</p>
                     `;
                 } else if (activity.type === 'Séjour') {
                     // Récupérer les informations du séjour associé à l'activité

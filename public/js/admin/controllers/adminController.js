@@ -90,6 +90,11 @@ class AdminController {
             this.showAddParticipantModal();
         });
         
+        // Generate PDF button
+        document.getElementById('generate-pdf-btn').addEventListener('click', () => {
+            this.generateEventPDF();
+        });
+        
         // Close participant modal button
         document.getElementById('close-participant-modal').addEventListener('click', () => {
             document.getElementById('add-participant-modal').style.display = 'none';
@@ -99,6 +104,40 @@ class AdminController {
         document.getElementById('add-participant-form').addEventListener('submit', (event) => {
             event.preventDefault();
             this.addParticipant();
+        });
+        
+        // Edit event form submission
+        document.getElementById('edit-event-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const eventId = document.getElementById('edit-event-id').value;
+            const eventData = {
+                name: document.getElementById('edit-event-name').value,
+                location: document.getElementById('edit-event-location').value,
+                startPoint: document.getElementById('edit-event-startPoint').value,
+                date: document.getElementById('edit-event-date').value,
+                duration: document.getElementById('edit-event-duration').value,
+                difficulty: document.getElementById('edit-event-difficulty').value,
+                description: document.getElementById('edit-event-description').value,
+                effortIPB: document.getElementById('edit-event-effortIPB').value,
+                technicite: document.getElementById('edit-event-technicite').value,
+                risques: document.getElementById('edit-event-risques').value,
+                altitudeMin: document.getElementById('edit-event-altitudeMin').value,
+                altitudeMax: document.getElementById('edit-event-altitudeMax').value,
+                denivele: document.getElementById('edit-event-denivele').value,
+                distance: document.getElementById('edit-event-distance').value,
+                visiorando: document.getElementById('edit-event-visiorando').value
+            };
+
+            try {
+                await this.model.updateEvent(eventId, eventData);
+                document.getElementById('edit-event-message').innerHTML = '<div class="success-message">Randonnée mise à jour avec succès.</div>';
+                setTimeout(() => {
+                    this.view.activateTab('events');
+                    this.fetchRandonnees();
+                }, 1500);
+            } catch (error) {
+                document.getElementById('edit-event-message').innerHTML = `<div class="error-message">Erreur: ${error.message}</div>`;
+            }
         });
         
         // Debug tab buttons
@@ -742,7 +781,6 @@ class AdminController {
             const activiteId = document.getElementById('activite-select').value;
             const userId = document.getElementById('participant-user').value;
            
-            
             if (!activiteId || !userId) {
                 alert('Veuillez sélectionner une activité et un utilisateur.');
                 return;
@@ -765,6 +803,103 @@ class AdminController {
         } catch (error) {
             console.error('Error adding participant:', error);
             document.getElementById('add-participant-message').textContent = `Erreur: ${error.message}`;
+        }
+    }
+    
+    // Generate PDF for event
+    async generateEventPDF() {
+        try {
+            const activityId = document.getElementById('activite-select').value;
+            
+            if (!activityId) {
+                alert('Veuillez sélectionner une activité');
+                return;
+            }
+
+            // Récupérer les informations de l'activité
+            const activite = await this.model.fetchActiviteForEdit(activityId);
+            const participants = await this.model.fetchActivityParticipants(activityId);
+            const randonnee = await this.model.fetchEventForEdit(activite.id_reference);
+
+            // Créer le PDF
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF();
+
+            // Titre
+            doc.setFontSize(20);
+            doc.text(activite.titre, 20, 20);
+
+            // Informations de l'activité
+            doc.setFontSize(12);
+            doc.text(`Type: ${activite.type}`, 20, 40);
+            doc.text(`Date: ${new Date(activite.date_activation).toLocaleDateString()}`, 20, 50);
+            doc.text(`Lieu: ${randonnee.location}`, 20, 60);
+            doc.text(`Visiorando: ${randonnee.visiorando}`, 20, 70);
+            doc.text(`Description: ${randonnee.description}`, 20, 80, { maxWidth: 150 });
+           
+                
+            // Commentaire
+            if (activite.commentaire) {
+                doc.text('Commentaire:', 20, 90);
+                const splitComment = doc.splitTextToSize(activite.commentaire, 170);
+                doc.text(splitComment, 20, 100);
+            }
+
+            // Liste des participants en tableau
+            doc.addPage();
+            doc.setFontSize(16);
+            doc.text('Nombre de participants: ' + participants.length, 20, 20);
+
+            if (participants && participants.length > 0) {
+                // Préparer les données pour le tableau
+                const tableData = participants.map((participant, index) => {
+                    const status = participant.status === 'registered' ? 'Inscrit' : 
+                                 participant.status === 'attended' ? 'Présent' : 
+                                 participant.status === 'canceled' ? 'Annulé' : participant.status;
+                    
+                    return [
+                        index + 1,
+                        `${participant.firstName} ${participant.lastName}`,
+                        participant.email || '-',
+                        status,
+                        new Date(participant.registeredAt).toLocaleDateString()
+                    ];
+                });
+
+                // Créer le tableau
+                doc.autoTable({
+                    startY: 30,
+                    head: [['#', 'Nom', 'Email', 'Statut', 'Date d\'inscription']],
+                    body: tableData,
+                    theme: 'grid',
+                    headStyles: {
+                        fillColor: [41, 128, 185],
+                        textColor: 255,
+                        fontSize: 12,
+                        fontStyle: 'bold'
+                    },
+                    styles: {
+                        fontSize: 10,
+                        cellPadding: 5
+                    },
+                    columnStyles: {
+                        0: { cellWidth: 15 }, // #
+                        1: { cellWidth: 60 }, // Nom
+                        2: { cellWidth: 60 }, // Email
+                        3: { cellWidth: 30 }, // Statut
+                        4: { cellWidth: 30 }  // Date
+                    }
+                });
+            } else {
+                doc.text('Aucun participant inscrit', 20, 40);
+            }
+
+            // Sauvegarder le PDF
+            doc.save(`${activite.titre.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.pdf`);
+
+        } catch (error) {
+            console.error('Error generating PDF:', error);
+            alert(`Erreur lors de la génération du PDF: ${error.message}`);
         }
     }
     
