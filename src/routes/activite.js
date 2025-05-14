@@ -405,4 +405,54 @@ router.get('/:id/participants', auth, async (req, res) => {
   }
 });
 
+// GET obtenir le nombre d'inscrits à une activité
+// GET /api/activites/:id/inscrits
+// Requiert une authentification admin
+// Returns the number of registered participants for an event
+router.get('/:id/inscrits', auth, async (req, res) => {
+  try {
+    const { id } = req.params;  
+
+    // Vérifier que l'activité existe
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!activite) {
+      return res.status(404).json({ message: 'Activité non trouvée' });
+    } 
+
+    // Récupérer le nombre d'inscrits avec une requête COUNT
+    const result = await db.getOneWithTimeout(
+      'SELECT COUNT(*) as count FROM participants WHERE eventId = ? AND status = ?',
+      [id, 'registered']
+    );
+    
+    res.json({ inscrits: result.count });
+  } catch (error) {
+    console.error('Error fetching participants:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des participants' });
+  }
+});
+
+// GET obtenir le nombre d'organisateurs à une activité
+// GET /api/activites/:id/organisateurs
+// Requiert une authentification admin
+router.get('/:id/organisateurs', auth, async (req, res) => {
+  try {
+    const { id } = req.params;  
+
+    // Vérifier que l'activité existe
+    const activite = await db.getOneWithTimeout('SELECT * FROM activite WHERE id = ?', [id]);
+    if (!activite) {
+      return res.status(404).json({ message: 'Activité non trouvée' });
+    } 
+
+    // Récupérer le nombre d'organisateurs
+    const organisateurs = await db.getOneWithTimeout('SELECT COUNT(*) as count FROM participants p JOIN users u ON p.userId = u.id WHERE p.eventId = ? AND u.organizer = 1', [id]);
+    console.log('organisateurs: ' + organisateurs.count);
+    res.json({ organisateurs: organisateurs.count });
+  } catch (error) {
+    console.error('Error fetching participants:', error);
+    res.status(500).json({ message: 'Erreur lors de la récupération des participants' }); 
+  }
+});
+
 module.exports = router; 

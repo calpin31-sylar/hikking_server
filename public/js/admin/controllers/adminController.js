@@ -834,8 +834,11 @@ class AdminController {
             doc.text(`Type: ${activite.type}`, 20, 40);
             doc.text(`Date: ${new Date(activite.date_activation).toLocaleDateString()}`, 20, 50);
             doc.text(`Lieu: ${randonnee.location}`, 20, 60);
-            doc.text(`Visiorando: ${randonnee.visiorando}`, 20, 70);
-            doc.text(`Description: ${randonnee.description}`, 20, 80, { maxWidth: 150 });
+            doc.text(`Durée (h): ${randonnee.duration}`, 20, 70);
+            doc.text(`Distance (Km): ${randonnee.distance}`, 20, 80);
+            doc.text(`Denivele (m): ${randonnee.denivele}`, 20, 90);
+            doc.text(`Visiorando: ${randonnee.visiorando}`, 20, 100);
+            doc.text(`Description: ${randonnee.description}`, 20, 110, { maxWidth: 150 });
            
                 
             // Commentaire

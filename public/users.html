@@ -510,12 +510,26 @@
                     const randoneeDenivele = randonee.denivele ? randonee.denivele : 'Non précisé';
                     // Effort IBP
                     const randoneeIBP = randonee.effortIPB ? randonee.effortIPB : 'Non précisé';
+                    // Nombre d'inscrits actuel
+                    const reponse2 = await fetchWithAuth(`${API_URL}/activites/${activity.id}/inscrits`);
+                    if (!reponse2.ok) {
+                        throw new Error('Erreur lors du chargement des informations des participants');
+                    }
+                    const participants = await reponse2.json();
+                    const reponse3 = await fetchWithAuth(`${API_URL}/activites/${activity.id}/organisateurs`);  
+                    if (!reponse3.ok) {
+                        throw new Error('Erreur lors du chargement des informations des organisateurs');
+                    }
+                    const organisateurs = await reponse3.json();
+
                     activityCard.innerHTML = `
                         <h3>${activity.titre}</h3>
                         <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
                         <p><strong>Date:</strong> ${randoneeStartFormatted}</p>
                         <p><strong>Lieu:</strong> ${randoneeLieu}</p>
                         <p><strong>Km:</strong> ${randoneeKm}<strong> Durée:</strong> ${randoneeDuree}<strong> Denivele:</strong> ${randoneeDenivele}<strong> Effort IBP:</strong> ${randoneeIBP}</p>
+                        <p><strong>Inscrits:</strong> ${participants.inscrits}</p>
+                        <p><strong>GOBB:</strong> ${organisateurs.organisateurs}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
                             <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
