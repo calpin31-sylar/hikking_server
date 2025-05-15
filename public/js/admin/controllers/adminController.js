@@ -823,7 +823,7 @@ class AdminController {
 
             // Créer le PDF
             const { jsPDF } = window.jspdf;
-            const doc = new jsPDF();
+            const doc = new jsPDF( { orientation: 'portrait', unit: 'mm', format: 'a4' } );
 
             // Titre
             doc.setFontSize(20);
@@ -841,13 +841,7 @@ class AdminController {
             doc.text(`Description: ${randonnee.description}`, 20, 110, { maxWidth: 150 });
            
                 
-            // Commentaire
-            if (activite.commentaire) {
-                doc.text('Commentaire:', 20, 90);
-                const splitComment = doc.splitTextToSize(activite.commentaire, 170);
-                doc.text(splitComment, 20, 100);
-            }
-
+           
             // Liste des participants en tableau
             doc.addPage();
             doc.setFontSize(16);
