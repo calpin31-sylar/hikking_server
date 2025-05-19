@@ -140,6 +140,39 @@ class AdminController {
             }
         });
         
+        // Create event form submission
+        document.getElementById('create-event-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            const eventData = {
+                name: document.getElementById('event-name').value,
+                location: document.getElementById('event-location').value,
+                startPoint: document.getElementById('event-startPoint').value,
+                date: document.getElementById('event-date').value,
+                duration: document.getElementById('event-duration').value,
+                difficulty: document.getElementById('event-difficulty').value,
+                description: document.getElementById('event-description').value,
+                effortIPB: document.getElementById('event-effortIPB').value,
+                technicite: document.getElementById('event-technicite').value,
+                risques: document.getElementById('event-risques').value,
+                altitudeMin: document.getElementById('event-altitudeMin').value,
+                altitudeMax: document.getElementById('event-altitudeMax').value,
+                denivele: document.getElementById('event-denivele').value,
+                distance: document.getElementById('event-distance').value,
+                visiorando: document.getElementById('event-visiorando').value
+            };
+
+            try {
+                await this.model.createEvent(eventData);
+                document.getElementById('create-event-message').innerHTML = '<div class="success-message">Randonnée créée avec succès.</div>';
+                setTimeout(() => {
+                    this.view.activateTab('events');
+                    this.fetchRandonnees();
+                }, 1500);
+            } catch (error) {
+                document.getElementById('create-event-message').innerHTML = `<div class="error-message">Erreur: ${error.message}</div>`;
+            }
+        });
+        
         // Debug tab buttons
         document.getElementById('execute-query').addEventListener('click', () => this.executeQuery());
         document.getElementById('test-db-connection').addEventListener('click', () => this.testDbConnection());
