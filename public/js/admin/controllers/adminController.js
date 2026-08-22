@@ -140,14 +140,31 @@ class AdminController {
             }
         });
         
+        // Sélecteur de date/heure (calendrier + heure 24h, format jj/mm/aaaa hh:mm)
+        const eventDateInput = document.getElementById('event-date');
+        flatpickr(eventDateInput, {
+            enableTime: true,
+            time_24hr: true,
+            dateFormat: 'd/m/Y H:i',
+            allowInput: true,
+            locale: 'fr'
+        });
+
         // Create event form submission
         document.getElementById('create-event-form').addEventListener('submit', async (event) => {
             event.preventDefault();
+
+            const isoDate = this.parseFrenchDateTime(eventDateInput.value);
+            if (!isoDate) {
+                document.getElementById('create-event-message').innerHTML = '<div class="error-message">Date invalide. Format attendu : jj/mm/aaaa hh:mm (24h), ex. 25/12/2026 09:30.</div>';
+                return;
+            }
+
             const eventData = {
                 name: document.getElementById('event-name').value,
                 location: document.getElementById('event-location').value,
                 startPoint: document.getElementById('event-startPoint').value,
-                date: document.getElementById('event-date').value,
+                date: isoDate,
                 duration: document.getElementById('event-duration').value,
                 difficulty: document.getElementById('event-difficulty').value,
                 description: document.getElementById('event-description').value,
@@ -192,6 +209,16 @@ class AdminController {
             this.fetchSejours({ dateDebut, dateFin, lieu });
         });
         
+        // Sélecteur de date du filtre activités : affiche jj/mm/aaaa,
+        // mais conserve la valeur interne en aaaa-mm-jj attendue par le filtre
+        flatpickr(document.getElementById('filter-activite-date'), {
+            dateFormat: 'Y-m-d',
+            altInput: true,
+            altFormat: 'd/m/Y',
+            locale: 'fr',
+            allowInput: true
+        });
+
         // Filter activites button
         document.getElementById('apply-activite-filters').addEventListener('click', () => {
             const type = document.getElementById('filter-activite-type').value;
@@ -205,6 +232,20 @@ class AdminController {
         document.getElementById('create-activite-btn').addEventListener('click', () => {
             this.showActiviteModal();
         });
+    }
+
+    // Convertit "jj/mm/aaaa hh:mm" (24h) en "aaaa-mm-jjThh:mm", ou null si invalide
+    parseFrenchDateTime(value) {
+        const match = value.trim().match(/^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/);
+        if (!match) return null;
+        const [, day, month, year, hours, minutes] = match;
+        const date = new Date(+year, +month - 1, +day, +hours, +minutes);
+        // Rejette les valeurs hors plage (ex. 32/13/2026 ou 25:70)
+        if (date.getFullYear() !== +year || date.getMonth() !== +month - 1 || date.getDate() !== +day ||
+            date.getHours() !== +hours || date.getMinutes() !== +minutes) {
+            return null;
+        }
+        return `${year}-${month}-${day}T${hours}:${minutes}`;
     }
     
     // Initialize event handlers for dynamically created elements
