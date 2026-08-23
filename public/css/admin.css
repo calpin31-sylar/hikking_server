@@ -633,24 +633,6 @@ label {
     align-items: flex-end;
 }
 
-/* Ne pas appliquer les styles de formulaire aux champs internes du
-   calendrier flatpickr (heure, année, mois) */
-.flatpickr-calendar input,
-.flatpickr-calendar select {
-    width: auto;
-    max-width: none;
-    margin: 0;
-    padding: 0;
-    border: 0;
-    border-radius: 0;
-    box-shadow: none;
-    background: transparent;
-}
-
-.flatpickr-calendar .numInputWrapper input {
-    width: 100%;
-}
-
 /* ---------- Infos techniques ---------- */
 
 .technical-info {
@@ -863,9 +845,17 @@ label {
 
 .mdt-actions {
     display: flex;
-    justify-content: flex-end;
+    align-items: center;
     gap: 8px;
     padding: 4px 12px 12px;
+}
+
+.mdt-actions-spacer {
+    flex: 1;
+}
+
+.mdt-clear-btn {
+    color: #e04848;
 }
 
 .mdt-text-btn {

@@ -1,7 +1,10 @@
 /**
- * Sélecteur date + heure Material (style Android / React Native).
- * Calendrier français, puis horloge analogique 24 h.
- * Remplit l'input au format jj/mm/aaaa hh:mm.
+ * Sélecteurs Material (style Android / React Native), en français :
+ * - attachMaterialDateTimePicker(input) : calendrier puis horloge 24 h,
+ *   remplit l'input au format jj/mm/aaaa hh:mm.
+ * - attachMaterialDatePicker(input) : calendrier seul. L'input d'origine est
+ *   masqué et conserve la valeur au format aaaa-mm-jj (lue par les filtres) ;
+ *   un champ visible affiche la date en jj/mm/aaaa.
  */
 (function (global) {
     const MONTHS = [
@@ -14,8 +17,16 @@
         return String(n).padStart(2, '0');
     }
 
-    function formatFrench(date) {
-        return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    function formatFrenchDate(date) {
+        return `${pad(date.getDate())}/${pad(date.getMonth() + 1)}/${date.getFullYear()}`;
+    }
+
+    function formatFrenchDateTime(date) {
+        return `${formatFrenchDate(date)} ${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function formatIsoDate(date) {
+        return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
     }
 
     function parseFrench(value) {
@@ -32,20 +43,26 @@
         return date;
     }
 
+    function parseIso(value) {
+        const match = String(value || '').trim().match(/^(\d{4})-(\d{2})-(\d{2})/);
+        if (!match) return null;
+        return new Date(+match[1], +match[2] - 1, +match[3]);
+    }
+
     function startOfMonth(date) {
         return new Date(date.getFullYear(), date.getMonth(), 1);
     }
 
-    function attachMaterialDateTimePicker(input) {
-        if (!input || input.dataset.mdtAttached === 'true') return;
-        input.dataset.mdtAttached = 'true';
-        input.readOnly = true;
-        input.placeholder = input.placeholder || 'jj/mm/aaaa hh:mm';
-
+    /**
+     * Construit le dialogue Material partagé.
+     * mode: 'datetime' (calendrier puis horloge) ou 'date' (calendrier seul)
+     * callbacks: { getInitial(), onConfirm(date), onClear() (optionnel) }
+     */
+    function createDialog(mode, callbacks) {
         const overlay = document.createElement('div');
         overlay.className = 'mdt-overlay';
         overlay.innerHTML = `
-            <div class="mdt-dialog" role="dialog" aria-label="Choisir une date et une heure">
+            <div class="mdt-dialog" role="dialog" aria-label="Choisir une date">
                 <div class="mdt-header">
                     <div class="mdt-year"></div>
                     <div class="mdt-headline"></div>
@@ -73,6 +90,8 @@
                     </div>
                 </div>
                 <div class="mdt-actions">
+                    ${callbacks.onClear ? '<button type="button" class="mdt-text-btn mdt-clear-btn" data-mdt="clear">Effacer</button>' : ''}
+                    <span class="mdt-actions-spacer"></span>
                     <button type="button" class="mdt-text-btn" data-mdt="cancel">Annuler</button>
                     <button type="button" class="mdt-text-btn" data-mdt="ok">OK</button>
                 </div>
@@ -103,14 +122,17 @@
         function updateHeader() {
             yearEl.textContent = selected.getFullYear();
             const weekday = selected.toLocaleDateString('fr-FR', { weekday: 'short' });
-            headlineEl.textContent = `${weekday} ${selected.getDate()} ${MONTHS[selected.getMonth()]}  ·  ${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
+            let headline = `${weekday} ${selected.getDate()} ${MONTHS[selected.getMonth()]}`;
+            if (mode === 'datetime') {
+                headline += `  ·  ${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
+            }
+            headlineEl.textContent = headline;
         }
 
         function renderCalendar() {
             monthLabel.textContent = `${MONTHS[viewMonth.getMonth()]} ${viewMonth.getFullYear()}`;
             daysEl.innerHTML = '';
-            const first = startOfMonth(viewMonth);
-            const offset = (first.getDay() + 6) % 7;
+            const offset = (startOfMonth(viewMonth).getDay() + 6) % 7;
             const daysInMonth = new Date(viewMonth.getFullYear(), viewMonth.getMonth() + 1, 0).getDate();
             const today = new Date();
 
@@ -124,16 +146,17 @@
                 btn.type = 'button';
                 btn.className = 'mdt-day';
                 btn.textContent = day;
-                const isSelected =
-                    day === selected.getDate() &&
+                const sameMonth =
                     viewMonth.getMonth() === selected.getMonth() &&
                     viewMonth.getFullYear() === selected.getFullYear();
-                const isToday =
+                if (sameMonth && day === selected.getDate()) btn.classList.add('is-selected');
+                if (
                     day === today.getDate() &&
                     viewMonth.getMonth() === today.getMonth() &&
-                    viewMonth.getFullYear() === today.getFullYear();
-                if (isSelected) btn.classList.add('is-selected');
-                if (isToday) btn.classList.add('is-today');
+                    viewMonth.getFullYear() === today.getFullYear()
+                ) {
+                    btn.classList.add('is-today');
+                }
                 btn.addEventListener('click', () => {
                     selected = new Date(
                         viewMonth.getFullYear(),
@@ -144,9 +167,11 @@
                     );
                     renderCalendar();
                     updateHeader();
-                    setStep('time');
-                    clockMode = 'hours';
-                    renderClock();
+                    if (mode === 'datetime') {
+                        setStep('time');
+                        clockMode = 'hours';
+                        renderClock();
+                    }
                 });
                 daysEl.appendChild(btn);
             }
@@ -160,8 +185,7 @@
             if (clockMode === 'hours') {
                 for (let hour = 0; hour < 24; hour++) {
                     const ring = hour < 12 ? 'inner' : 'outer';
-                    const index = hour % 12;
-                    const angle = index * 30 - 90;
+                    const angle = (hour % 12) * 30 - 90;
                     const radius = ring === 'outer' ? 38 : 24;
                     const el = document.createElement('button');
                     el.type = 'button';
@@ -179,10 +203,8 @@
                     clockNumbers.appendChild(el);
                 }
                 const hour = selected.getHours();
-                const angle = (hour % 12) * 30;
-                const length = hour < 12 ? 38 : 54;
-                clockHand.style.transform = `rotate(${angle}deg)`;
-                clockHand.style.height = `${length}%`;
+                clockHand.style.transform = `rotate(${(hour % 12) * 30}deg)`;
+                clockHand.style.height = hour < 12 ? '38%' : '54%';
             } else {
                 for (let minute = 0; minute < 60; minute += 5) {
                     const angle = minute * 6 - 90;
@@ -206,7 +228,7 @@
         }
 
         function open() {
-            selected = parseFrench(input.value) || new Date();
+            selected = callbacks.getInitial() || new Date();
             viewMonth = startOfMonth(selected);
             clockMode = 'hours';
             setStep('date');
@@ -229,10 +251,15 @@
         });
         overlay.querySelector('[data-mdt="cancel"]').addEventListener('click', close);
         overlay.querySelector('[data-mdt="ok"]').addEventListener('click', () => {
-            input.value = formatFrench(selected);
-            input.dispatchEvent(new Event('change', { bubbles: true }));
+            callbacks.onConfirm(selected);
             close();
         });
+        if (callbacks.onClear) {
+            overlay.querySelector('[data-mdt="clear"]').addEventListener('click', () => {
+                callbacks.onClear();
+                close();
+            });
+        }
         hourTab.addEventListener('click', () => {
             clockMode = 'hours';
             renderClock();
@@ -244,12 +271,72 @@
         overlay.addEventListener('click', (event) => {
             if (event.target === overlay) close();
         });
-        input.addEventListener('click', open);
-        input.addEventListener('focus', () => {
-            if (!overlay.classList.contains('is-open')) open();
+
+        return { open, close };
+    }
+
+    /** Champ date + heure : remplit l'input en jj/mm/aaaa hh:mm. */
+    function attachMaterialDateTimePicker(input) {
+        if (!input || input.dataset.mdtAttached === 'true') return;
+        input.dataset.mdtAttached = 'true';
+        input.readOnly = true;
+        input.placeholder = input.placeholder || 'jj/mm/aaaa hh:mm';
+
+        const dialog = createDialog('datetime', {
+            getInitial: () => parseFrench(input.value),
+            onConfirm: (date) => {
+                input.value = formatFrenchDateTime(date);
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
         });
+
+        input.addEventListener('click', dialog.open);
+        input.addEventListener('focus', dialog.open);
+    }
+
+    /**
+     * Champ date seule : l'input d'origine est masqué et garde la valeur en
+     * aaaa-mm-jj ; un champ visible affiche jj/mm/aaaa. Bouton Effacer inclus.
+     */
+    function attachMaterialDatePicker(input) {
+        if (!input || input.dataset.mdtAttached === 'true') return;
+        input.dataset.mdtAttached = 'true';
+
+        const display = document.createElement('input');
+        display.type = 'text';
+        display.readOnly = true;
+        display.placeholder = 'jj/mm/aaaa';
+        display.autocomplete = 'off';
+        if (input.getAttribute('style')) display.setAttribute('style', input.getAttribute('style'));
+        if (input.className) display.className = input.className;
+        input.style.display = 'none';
+        input.insertAdjacentElement('afterend', display);
+
+        function syncDisplay() {
+            const date = parseIso(input.value);
+            display.value = date ? formatFrenchDate(date) : '';
+        }
+        syncDisplay();
+
+        const dialog = createDialog('date', {
+            getInitial: () => parseIso(input.value),
+            onConfirm: (date) => {
+                input.value = formatIsoDate(date);
+                syncDisplay();
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            },
+            onClear: () => {
+                input.value = '';
+                syncDisplay();
+                input.dispatchEvent(new Event('change', { bubbles: true }));
+            }
+        });
+
+        display.addEventListener('click', dialog.open);
+        display.addEventListener('focus', dialog.open);
     }
 
     global.attachMaterialDateTimePicker = attachMaterialDateTimePicker;
-    global.formatFrenchDateTime = formatFrench;
+    global.attachMaterialDatePicker = attachMaterialDatePicker;
+    global.formatFrenchDateTime = formatFrenchDateTime;
 })(window);

@@ -145,10 +145,13 @@ class AdminController {
             }
         });
         
-        // Sélecteur Material : calendrier français puis horloge analogique 24h
+        // Sélecteurs Material : calendrier français (+ horloge 24h pour les randos)
         const eventDateInput = document.getElementById('event-date');
         attachMaterialDateTimePicker(eventDateInput);
         attachMaterialDateTimePicker(document.getElementById('edit-event-date'));
+        attachMaterialDatePicker(document.getElementById('filter-sejour-dateDebut'));
+        attachMaterialDatePicker(document.getElementById('filter-sejour-dateFin'));
+        attachMaterialDatePicker(document.getElementById('filter-activite-date'));
 
         // Create event form submission
         document.getElementById('create-event-form').addEventListener('submit', async (event) => {
@@ -209,16 +212,6 @@ class AdminController {
             this.fetchSejours({ dateDebut, dateFin, lieu });
         });
         
-        // Sélecteur de date du filtre activités : affiche jj/mm/aaaa,
-        // mais conserve la valeur interne en aaaa-mm-jj attendue par le filtre
-        flatpickr(document.getElementById('filter-activite-date'), {
-            dateFormat: 'Y-m-d',
-            altInput: true,
-            altFormat: 'd/m/Y',
-            locale: 'fr',
-            allowInput: true
-        });
-
         // Filter activites button
         document.getElementById('apply-activite-filters').addEventListener('click', () => {
             const type = document.getElementById('filter-activite-type').value;
