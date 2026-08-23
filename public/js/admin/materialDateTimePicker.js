@@ -218,9 +218,11 @@
                     });
                     clockNumbers.appendChild(el);
                 }
+                // L'aiguille s'arrête sur la pastille sélectionnée :
+                // sa longueur = rayon de l'anneau (intérieur 24%, extérieur 38%)
                 const hour = selected.getHours();
                 clockHand.style.transform = `rotate(${(hour % 12) * 30}deg)`;
-                clockHand.style.height = hour < 12 ? '38%' : '54%';
+                clockHand.style.height = hour < 12 ? '24%' : '38%';
             } else {
                 for (let minute = 0; minute < 60; minute += 5) {
                     const angle = minute * 6 - 90;
@@ -239,7 +241,7 @@
                     clockNumbers.appendChild(el);
                 }
                 clockHand.style.transform = `rotate(${selected.getMinutes() * 6}deg)`;
-                clockHand.style.height = '54%';
+                clockHand.style.height = '38%';
             }
         }
 

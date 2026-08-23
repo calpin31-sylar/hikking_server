@@ -852,7 +852,8 @@ label {
     left: 50%;
     bottom: 50%;
     width: 2px;
-    height: 54%;
+    margin-left: -1px;
+    height: 38%;
     background: #2f6fdb;
     transform-origin: bottom center;
     transform: rotate(0deg);
