@@ -20,9 +20,8 @@
     <div id="timestamp" class="timestamp"></div>
     
     <div class="tabs">
-        <div class="tab active" data-tab="activites">Activités</div>
         <div class="tab" data-tab="users">Utilisateurs</div>
-        <div class="tab" data-tab="events">Randonnées</div>
+        <div class="tab active" data-tab="events">Randonnées</div>
         <div class="tab" data-tab="participants">Participants</div>
         <div class="tab" data-tab="sejours">Séjours</div>
         <div class="tab" data-tab="create-event">Créer une randonnée</div>
@@ -37,7 +36,7 @@
         <div id="users-data"></div>
     </div>
     
-    <div id="events" class="tab-content">
+    <div id="events" class="tab-content active">
         <h2>Liste des Randonnées</h2>
         
         <!-- Add filters section here -->
@@ -86,16 +85,15 @@
     </div>
     
     <div id="participants" class="tab-content">
-        <h2>Participants aux Activités</h2>
+        <h2>Participants</h2>
         
-        <!-- Sélection de l'activité -->
         <div class="filters">
-            <h3>Sélectionner une activité</h3>
+            <h3>Sélectionner une randonnée ou un séjour</h3>
             <div style="display: flex; flex-wrap: wrap; gap: 10px;">
                 <div style="flex: 2;">
-                    <label for="activite-select">Activité:</label>
-                    <select id="activite-select" style="width: 100%;">
-                        <option value="">Sélectionner une activité</option>
+                    <label for="item-select">Randonnée / Séjour:</label>
+                    <select id="item-select" style="width: 100%;">
+                        <option value="">Sélectionner une randonnée ou un séjour</option>
                     </select>
                 </div>
             </div>
@@ -206,6 +204,17 @@
                             <label for="sejour-document">Document:</label>
                             <input type="file" id="sejour-document" accept=".pdf,.doc,.docx,.xls,.xlsx" style="width: 100%; margin-bottom: 10px;">
                             <div id="sejour-current-document" style="font-size: 12px; color: #666;"></div>
+
+                            <label for="sejour-dateActivation">Date d'activation:</label>
+                            <input type="text" id="sejour-dateActivation" placeholder="jj/mm/aaaa" autocomplete="off" style="width: 100%; margin-bottom: 10px;">
+
+                            <div class="switch-container">
+                                <label for="sejour-actif">Actif (visible sur l'accueil):</label>
+                                <label class="switch">
+                                    <input type="checkbox" id="sejour-actif">
+                                    <span class="slider round"></span>
+                                </label>
+                            </div>
                         </div>
                     </div>
                     
@@ -237,6 +246,11 @@
                     
                     <label for="event-startPoint">Point de Rendez-vous:</label>
                     <input type="text" id="event-startPoint" placeholder="Point de Rendez-vous" required><br/>
+
+                    <label for="event-animateur">Animateur:</label>
+                    <select id="event-animateur">
+                        <option value="">Sélectionner un animateur</option>
+                    </select>
                 </div>
                 
                 <div style="flex: 1; min-width: 300px;">
@@ -245,14 +259,17 @@
                     
                     <label for="event-duration">Durée (en heures):</label>
                     <input type="number" id="event-duration" placeholder="Durée (en heures)" min="1" required><br/>
-                    
-                    <label for="event-difficulty">Difficulté:</label>
-                    <select id="event-difficulty" required>
-                        <option value="">Sélectionner la difficulté</option>
-                        <option value="facile">Facile</option>
-                        <option value="moyenne">Moyenne</option>
-                        <option value="difficile">Difficile</option>
-                    </select>
+
+                    <label for="event-dateActivation">Date d'activation:</label>
+                    <input type="text" id="event-dateActivation" placeholder="jj/mm/aaaa" autocomplete="off"><br/>
+
+                    <div class="switch-container">
+                        <label for="event-actif">Actif (visible sur l'accueil):</label>
+                        <label class="switch">
+                            <input type="checkbox" id="event-actif">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
                 </div>
  
             </div>
@@ -316,6 +333,11 @@
                     
                     <label for="edit-event-startPoint">Point de départ:</label>
                     <input type="text" id="edit-event-startPoint" placeholder="Point de départ" required><br/>
+
+                    <label for="edit-event-animateur">Animateur:</label>
+                    <select id="edit-event-animateur">
+                        <option value="">Sélectionner un animateur</option>
+                    </select>
                 </div>
                 
                 <div style="flex: 1; min-width: 300px;">
@@ -324,6 +346,17 @@
                     
                     <label for="edit-event-duration">Durée (en heures):</label>
                     <input type="number" id="edit-event-duration" placeholder="Durée (en heures)" min="1" required><br/>
+
+                    <label for="edit-event-dateActivation">Date d'activation:</label>
+                    <input type="text" id="edit-event-dateActivation" placeholder="jj/mm/aaaa" autocomplete="off"><br/>
+
+                    <div class="switch-container">
+                        <label for="edit-event-actif">Actif (visible sur l'accueil):</label>
+                        <label class="switch">
+                            <input type="checkbox" id="edit-event-actif">
+                            <span class="slider round"></span>
+                        </label>
+                    </div>
                     
                     <label for="edit-event-difficulty">Difficulté:</label>
                     <select id="edit-event-difficulty" required>
@@ -493,105 +526,6 @@
             <button id="refresh-backups" class="refresh-btn">Actualiser la liste</button>
             <div id="backups-list" class="backup-list">
                 <p>Chargement des sauvegardes...</p>
-            </div>
-        </div>
-    </div>
-    
-    <div id="activites" class="tab-content active">
-        <h2>Table des Activités</h2>
-        
-        <!-- Filtres pour les activités -->
-        <div class="filters">
-            <h3>Filtres</h3>
-            <div class="flex-container">
-                <div class="flex-item">
-                    <label for="filter-activite-type">Type:</label>
-                    <select id="filter-activite-type">
-                        <option value="">Tous les types</option>
-                        <option value="Randonnée">Randonnée</option>
-                        <option value="Evenement">Événement</option>
-                        <option value="Séjour">Séjour</option>
-                    </select>
-                </div>
-                <div class="flex-item">
-                    <label for="filter-activite-date">Date d'activation:</label>
-                    <input type="text" id="filter-activite-date" placeholder="jj/mm/aaaa" autocomplete="off">
-                </div>
-                <div class="flex-item">
-                    <label for="filter-activite-actif">Statut:</label>
-                    <select id="filter-activite-actif">
-                        <option value="">Tous les statuts</option>
-                        <option value="true">Actif</option>
-                        <option value="false">Inactif</option>
-                    </select>
-                </div>
-                <div class="flex-align-end">
-                    <button id="apply-activite-filters" class="refresh-btn">Appliquer les filtres</button>
-                </div>
-            </div>
-        </div>
-        
-        <!-- Bouton pour créer une nouvelle activité -->
-        <div style="margin-bottom: 20px;">
-            <button id="create-activite-btn" class="refresh-btn">Créer une nouvelle activité</button>
-        </div>
-        
-        <!-- Table des activités -->
-        <div id="activites-data"></div>
-        
-        <!-- Modal pour créer/modifier une activité -->
-        <div id="activite-modal" class="modal">
-            <div class="modal-content">
-                <h3 id="activite-modal-title">Créer une nouvelle activité</h3>
-                <form id="activite-form">
-                    <input type="hidden" id="activite-id">
-                    
-                    <div class="form-row">
-                        <div class="form-group">
-                            <label for="activite-titre">Titre*:</label>
-                            <input type="text" id="activite-titre" placeholder="Titre de l'activité" required>
-                            
-                            <label for="activite-type">Type*:</label>
-                            <select id="activite-type">
-                                <option value="">Sélectionner un type</option>
-                                <option value="Randonnée">Randonnée</option>
-                                <option value="Evenement">Événement</option>
-                                <option value="Séjour">Séjour</option>
-                            </select>
-                            
-                            <label for="activite-reference">ID de référence:</label>
-                            <select id="activite-reference">
-                                <option value="">Sélectionner une référence</option>
-                            </select>
-                        </div>
-                        
-                        <div class="form-group">
-                            <label for="activite-date">Date d'activation:</label>
-                            <input type="date" id="activite-date">
-                        </div>
-                        
-                        <div class="form-group">
-                            <div class="switch-container">
-                                <label for="activite-actif">Actif:</label>
-                                <label class="switch">
-                                    <input type="checkbox" id="activite-actif" checked>
-                                    <span class="slider round"></span>
-                                </label>
-                            </div>
-                        </div>
-                    </div>
-                    
-                    <div class="form-group">
-                        <label for="activite-commentaire">Commentaire:</label>
-                        <textarea id="activite-commentaire" rows="4" placeholder="Commentaire ou description de l'activité"></textarea>
-                    </div>
-                    
-                    <div class="button-group">
-                        <button type="button" id="close-activite-modal" class="test-btn">Annuler</button>
-                        <button type="submit" class="refresh-btn">Enregistrer</button>
-                    </div>
-                </form>
-                <div id="activite-form-message"></div>
             </div>
         </div>
     </div>

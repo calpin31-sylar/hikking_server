@@ -4,6 +4,11 @@ const { migrate: updateDistanceToReal } = require('./update_distance_to_real');
 const addOrganizerField = require('./add_organizer_field');
 const { migrate: addSejourTable } = require('./add_sejour_table');
 const { migrate: addActiviteTable } = require('./add_activite_table');
+const { migrate: addEventAnimateur } = require('./add_event_animateur');
+const { migrate: addEventPublication } = require('./add_event_publication');
+const { migrate: remapRandoParticipants } = require('./remap_rando_participants');
+const { migrate: addSejourPublication } = require('./add_sejour_publication');
+const { migrate: dropActivite } = require('./drop_activite');
 
 async function runMigrations() {
   try {
@@ -14,6 +19,11 @@ async function runMigrations() {
     await addSejourTable(); 
     await addActiviteTable();
     await addOrganizerField();
+    await addEventAnimateur();
+    await addEventPublication();
+    await remapRandoParticipants();
+    await addSejourPublication();
+    await dropActivite();
 
     console.log('Toutes les migrations ont été exécutées avec succès.');
   } catch (error) {

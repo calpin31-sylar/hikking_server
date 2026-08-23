@@ -24,8 +24,7 @@ const ROUTES_TO_TEST = [
   '/api/users',
   '/api/events',
   '/api/auth/login',
-  '/api/sejours',
-  '/api/activites'
+  '/api/sejours'
 ];
 
 // Liste des tests de paramètres malveillants à essayer

@@ -11,7 +11,6 @@ const userRoutes = require('./routes/users');
 const eventRoutes = require('./routes/events');
 const adminRoutes = require('./routes/admin');
 const sejourRoutes = require('./routes/sejour');
-const activiteRoutes = require('./routes/activite');
 
 // Load environment variables
 dotenv.config();
@@ -92,7 +91,6 @@ app.use('/api/users', userRoutes);
 app.use('/api/events', eventRoutes);
 app.use('/api/admin', adminRoutes);
 app.use('/api/sejours', sejourRoutes);
-app.use('/api/activites', activiteRoutes);
 
 // Root route - redirect to index.html
 app.get('/', (req, res) => {

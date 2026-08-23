@@ -347,6 +347,7 @@
             display.value = date ? formatFrenchDate(date) : '';
         }
         syncDisplay();
+        input.addEventListener('input', syncDisplay);
 
         const dialog = createDialog('date', {
             getInitial: () => parseIso(input.value),

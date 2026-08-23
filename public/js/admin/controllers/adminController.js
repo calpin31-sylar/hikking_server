@@ -52,14 +52,8 @@ class AdminController {
                     this.fetchSejours();
                 }
                 
-                // If switching to activites tab, load activites
-                if (tab.dataset.tab === 'activites') {
-                    this.fetchActivites();
-                }
-                
-                // If switching to participants tab, load activites for the select box
                 if (tab.dataset.tab === 'participants') {
-                    this.loadActivitiesForSelect();
+                    this.loadItemsForSelect();
                 }
             });
         });
@@ -120,6 +114,7 @@ class AdminController {
                 location: document.getElementById('edit-event-location').value,
                 startPoint: document.getElementById('edit-event-startPoint').value,
                 date: isoEditDate,
+                animateur: document.getElementById('edit-event-animateur').value || null,
                 duration: document.getElementById('edit-event-duration').value,
                 difficulty: document.getElementById('edit-event-difficulty').value,
                 description: document.getElementById('edit-event-description').value,
@@ -130,7 +125,9 @@ class AdminController {
                 altitudeMax: document.getElementById('edit-event-altitudeMax').value,
                 denivele: document.getElementById('edit-event-denivele').value,
                 distance: document.getElementById('edit-event-distance').value,
-                visiorando: document.getElementById('edit-event-visiorando').value
+                visiorando: document.getElementById('edit-event-visiorando').value,
+                dateActivation: document.getElementById('edit-event-dateActivation').value || null,
+                actif: document.getElementById('edit-event-actif').checked
             };
 
             try {
@@ -151,7 +148,47 @@ class AdminController {
         attachMaterialDateTimePicker(document.getElementById('edit-event-date'));
         attachMaterialDatePicker(document.getElementById('filter-sejour-dateDebut'));
         attachMaterialDatePicker(document.getElementById('filter-sejour-dateFin'));
-        attachMaterialDatePicker(document.getElementById('filter-activite-date'));
+        attachMaterialDatePicker(document.getElementById('event-dateActivation'));
+        attachMaterialDatePicker(document.getElementById('edit-event-dateActivation'));
+        attachMaterialDatePicker(document.getElementById('sejour-dateDebut'));
+        attachMaterialDatePicker(document.getElementById('sejour-dateFin'));
+        attachMaterialDatePicker(document.getElementById('sejour-dateActivation'));
+
+        document.getElementById('create-sejour-btn').addEventListener('click', () => {
+            this.showSejourModal();
+        });
+        document.getElementById('close-sejour-modal').addEventListener('click', () => {
+            document.getElementById('sejour-modal').style.display = 'none';
+        });
+        document.getElementById('sejour-form').addEventListener('submit', async (event) => {
+            event.preventDefault();
+            try {
+                const formData = new FormData();
+                const sejourId = document.getElementById('sejour-id').value;
+                if (sejourId) {
+                    formData.append('id', sejourId);
+                }
+                formData.append('titre', document.getElementById('sejour-titre').value);
+                formData.append('lieu', document.getElementById('sejour-lieu').value);
+                formData.append('nbjour', document.getElementById('sejour-nbjour').value);
+                formData.append('dateDebut', document.getElementById('sejour-dateDebut').value);
+                formData.append('dateFin', document.getElementById('sejour-dateFin').value);
+                formData.append('commentaire', document.getElementById('sejour-commentaire').value);
+                formData.append('dateActivation', document.getElementById('sejour-dateActivation').value || '');
+                formData.append('actif', document.getElementById('sejour-actif').checked ? '1' : '0');
+                const documentInput = document.getElementById('sejour-document');
+                if (documentInput.files.length > 0) {
+                    formData.append('document', documentInput.files[0]);
+                }
+                await this.model.saveSejour(formData);
+                document.getElementById('sejour-modal').style.display = 'none';
+                this.fetchSejours();
+            } catch (error) {
+                document.getElementById('sejour-form-message').innerHTML = `
+                    <div class="error-message">Erreur: ${error.message}</div>
+                `;
+            }
+        });
 
         // Create event form submission
         document.getElementById('create-event-form').addEventListener('submit', async (event) => {
@@ -168,8 +205,8 @@ class AdminController {
                 location: document.getElementById('event-location').value,
                 startPoint: document.getElementById('event-startPoint').value,
                 date: isoDate,
+                animateur: document.getElementById('event-animateur').value || null,
                 duration: document.getElementById('event-duration').value,
-                difficulty: document.getElementById('event-difficulty').value,
                 description: document.getElementById('event-description').value,
                 effortIPB: document.getElementById('event-effortIPB').value,
                 technicite: document.getElementById('event-technicite').value,
@@ -178,7 +215,9 @@ class AdminController {
                 altitudeMax: document.getElementById('event-altitudeMax').value,
                 denivele: document.getElementById('event-denivele').value,
                 distance: document.getElementById('event-distance').value,
-                visiorando: document.getElementById('event-visiorando').value
+                visiorando: document.getElementById('event-visiorando').value,
+                dateActivation: document.getElementById('event-dateActivation').value || null,
+                actif: document.getElementById('event-actif').checked
             };
 
             try {
@@ -212,19 +251,6 @@ class AdminController {
             this.fetchSejours({ dateDebut, dateFin, lieu });
         });
         
-        // Filter activites button
-        document.getElementById('apply-activite-filters').addEventListener('click', () => {
-            const type = document.getElementById('filter-activite-type').value;
-            const dateDebut = document.getElementById('filter-activite-date').value;
-            const actif = document.getElementById('filter-activite-actif').value;
-            
-            this.fetchActivites({ type, dateDebut, actif });
-        });
-        
-        // Create activite button
-        document.getElementById('create-activite-btn').addEventListener('click', () => {
-            this.showActiviteModal();
-        });
     }
 
     // Convertit "jj/mm/aaaa hh:mm" (24h) en "aaaa-mm-jjThh:mm", ou null si invalide
@@ -252,22 +278,6 @@ class AdminController {
             });
         });
         
-        // Edit activite buttons
-        document.querySelectorAll('.edit-activite-btn').forEach(btn => {
-            btn.addEventListener('click', async () => {
-                const activiteId = btn.getAttribute('data-activite-id');
-                console.log("Bouton Modifier cliqué pour l'activité:", activiteId);
-                try {
-                    const activite = await this.model.fetchActiviteForEdit(activiteId);
-                    console.log("Activité récupérée:", activite);
-                    await this.showActiviteModal(activite);
-                } catch (error) {
-                    console.error('Erreur lors de la récupération de l\'activité:', error);
-                    alert(`Erreur lors de la récupération de l'activité: ${error.message}`);
-                }
-            });
-        });
-        
         // Edit event buttons
         document.querySelectorAll('.edit-event-btn').forEach(btn => {
             btn.addEventListener('click', () => {
@@ -291,24 +301,6 @@ class AdminController {
                 if (confirm('Êtes-vous sûr de vouloir supprimer ce séjour ?')) {
                     this.deleteSejour(sejourId);
                 }
-            });
-        });
-        
-        // Delete activite buttons
-        document.querySelectorAll('.delete-activite-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const activiteId = btn.getAttribute('data-activite-id');
-                if (confirm('Êtes-vous sûr de vouloir supprimer cette activité ?')) {
-                    this.model.deleteActivite(activiteId);
-                }
-            });
-        });
-        
-        // Toggle activite buttons
-        document.querySelectorAll('.toggle-activite-btn').forEach(btn => {
-            btn.addEventListener('click', () => {
-                const activiteId = btn.getAttribute('data-activite-id');
-                this.model.toggleActivite(activiteId);
             });
         });
         
@@ -364,7 +356,6 @@ class AdminController {
             
             // Display tabs based on admin rights
             if (adminRights.superAdmin === 1) {
-                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="events"]').style.display = 'block';
@@ -374,7 +365,6 @@ class AdminController {
                 document.querySelector('.tab[data-tab="create-event"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="user-management"]').style.display = 'block';
             } else if (adminRights.admin === 1) {             
-                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="events"]').style.display = 'block';
@@ -384,7 +374,6 @@ class AdminController {
                 document.querySelector('.tab[data-tab="create-event"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="user-management"]').style.display = 'block';
             } else if (adminRights.organizer === 1) {
-                document.querySelector('.tab[data-tab="activites"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="sejours"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="participants"]').style.display = 'block';
                 document.querySelector('.tab[data-tab="events"]').style.display = 'block';
@@ -400,21 +389,30 @@ class AdminController {
             
             // Load activities for the select box if participants tab is active
             if (document.querySelector('.tab[data-tab="participants"]').classList.contains('active')) {
-                this.loadActivitiesForSelect();
+                this.loadItemsForSelect();
             }
         } catch (error) {
             console.error('Error initializing admin dashboard:', error);
         }
     }
     
-    // Load activities for the select box in participants tab
-    async loadActivitiesForSelect() {
+    selectedItem() {
+        const value = document.getElementById('item-select').value;
+        if (!value || !value.includes(':')) return null;
+        const [kind, id] = value.split(':');
+        return { kind, id };
+    }
+
+    async loadItemsForSelect() {
         try {
-            const activites = await this.model.fetchActivites();
-            this.view.populateActivitesSelect(activites);
+            const [events, sejours] = await Promise.all([
+                this.model.fetchEvents(),
+                this.model.fetchSejours()
+            ]);
+            this.view.populateItemSelect(events, sejours);
             this.initDynamicEventHandlers();
         } catch (error) {
-            console.error('Error loading activities for select:', error);
+            console.error('Error loading items for select:', error);
         }
     }
     
@@ -491,6 +489,7 @@ class AdminController {
             document.getElementById('edit-event-name').value = event.name || '';
             document.getElementById('edit-event-location').value = event.location || '';
             document.getElementById('edit-event-startPoint').value = event.startPoint || '';
+            document.getElementById('edit-event-animateur').value = event.animateur || '';
             
             if (event.date) {
                 document.getElementById('edit-event-date').value = formatFrenchDateTime(new Date(event.date));
@@ -509,6 +508,10 @@ class AdminController {
             document.getElementById('edit-event-denivele').value = event.denivele || '';
             document.getElementById('edit-event-distance').value = event.distance || '';
             document.getElementById('edit-event-visiorando').value = event.visiorando || '';
+            const dateActivationInput = document.getElementById('edit-event-dateActivation');
+            dateActivationInput.value = event.dateActivation ? String(event.dateActivation).split('T')[0] : '';
+            dateActivationInput.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('edit-event-actif').checked = event.actif === 1 || event.actif === true;
             
             // Switch to the edit tab
             const editTab = document.querySelector('.tab[data-tab="edit-event"]');
@@ -524,6 +527,67 @@ class AdminController {
         }
     }
     
+    showSejourModal(sejour = null) {
+        const modalTitle = document.getElementById('sejour-modal-title');
+        const sejourForm = document.getElementById('sejour-form');
+        const sejourId = document.getElementById('sejour-id');
+        const dateDebut = document.getElementById('sejour-dateDebut');
+        const dateFin = document.getElementById('sejour-dateFin');
+        const dateActivation = document.getElementById('sejour-dateActivation');
+        const currentDocument = document.getElementById('sejour-current-document');
+        document.getElementById('sejour-form-message').innerHTML = '';
+
+        if (sejour) {
+            modalTitle.textContent = `Modifier le séjour: ${sejour.titre}`;
+            sejourId.value = sejour.id;
+            document.getElementById('sejour-titre').value = sejour.titre || '';
+            document.getElementById('sejour-lieu').value = sejour.lieu || '';
+            document.getElementById('sejour-nbjour').value = sejour.nbjour || '';
+            dateDebut.value = sejour.dateDebut ? String(sejour.dateDebut).split('T')[0] : '';
+            dateFin.value = sejour.dateFin ? String(sejour.dateFin).split('T')[0] : '';
+            dateActivation.value = sejour.dateActivation ? String(sejour.dateActivation).split('T')[0] : '';
+            dateDebut.dispatchEvent(new Event('input', { bubbles: true }));
+            dateFin.dispatchEvent(new Event('input', { bubbles: true }));
+            dateActivation.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('sejour-commentaire').value = sejour.commentaire || '';
+            document.getElementById('sejour-actif').checked = sejour.actif === 1 || sejour.actif === true;
+            currentDocument.innerHTML = sejour.document
+                ? `Document actuel: <a href="/api/sejours/document/${sejour.id}" target="_blank">${sejour.document}</a>`
+                : 'Aucun document attaché';
+        } else {
+            modalTitle.textContent = 'Créer un nouveau séjour';
+            sejourForm.reset();
+            sejourId.value = '';
+            dateDebut.dispatchEvent(new Event('input', { bubbles: true }));
+            dateFin.dispatchEvent(new Event('input', { bubbles: true }));
+            dateActivation.dispatchEvent(new Event('input', { bubbles: true }));
+            document.getElementById('sejour-actif').checked = false;
+            currentDocument.innerHTML = '';
+        }
+
+        document.getElementById('sejour-modal').style.display = 'block';
+    }
+
+    async fetchSejourForEdit(sejourId) {
+        try {
+            const sejour = await this.model.fetchSejourForEdit(sejourId);
+            this.showSejourModal(sejour);
+        } catch (error) {
+            console.error('Error fetching sejour for edit:', error);
+            alert(`Erreur: ${error.message}`);
+        }
+    }
+
+    async deleteSejour(sejourId) {
+        try {
+            await this.model.deleteSejour(sejourId);
+            this.fetchSejours();
+        } catch (error) {
+            console.error('Error deleting sejour:', error);
+            alert(`Erreur lors de la suppression: ${error.message}`);
+        }
+    }
+
     // Fetch sejours with filters
     async fetchSejours(filters = {}) {
         try {
@@ -538,22 +602,7 @@ class AdminController {
         }
     }
     
-    // Fetch activites with filters
-    async fetchActivites(filters = {}) {
-        try {
-            const activites = await this.model.fetchActivites(filters);
-            this.view.displayActivites(activites);
-            
-            // Also update the activities select in the participants tab
-            this.view.populateActivitesSelect(activites);
-            
-            // Initialize event handlers for dynamically created elements
-            this.initDynamicEventHandlers();
-        } catch (error) {
-            console.error('Error fetching activites:', error);
-            this.view.showError('activites-data', error.message);
-        }
-    }
+    
     
     // Execute SQL query
     async executeQuery() {
@@ -748,14 +797,14 @@ class AdminController {
     // Load participants for selected activity
     async loadParticipantsForActivity() {
         try {
-            const activityId = document.getElementById('activite-select').value;
+            const item = this.selectedItem();
             
-            if (!activityId) {
-                alert('Veuillez sélectionner une activité');
+            if (!item) {
+                alert('Veuillez sélectionner une randonnée ou un séjour');
                 return;
             }
             
-            const participants = await this.model.fetchActivityParticipants(activityId);
+            const participants = await this.model.fetchItemParticipants(item.kind, item.id);
             this.view.displayActivityParticipants(participants);
             
             // Initialize event handlers for dynamically created elements
@@ -784,17 +833,14 @@ class AdminController {
         
         try {
             // Extract the activity ID from the select element
-            const activityId = document.getElementById('activite-select').value;
+            const item = this.selectedItem();
             
-            if (!activityId) {
-                console.error('Error: activityId is undefined or empty');
-                alert("L'ID de l'activité n'est pas disponible");
+            if (!item) {
+                alert("Sélectionnez d'abord une randonnée ou un séjour");
                 return;
             }
             
-            console.log(`Deleting user ${userId} from activity ${activityId}`);
-            
-            const result = await this.model.deleteParticipant(activityId, userId);
+            const result = await this.model.deleteParticipant(item.kind, item.id, userId);
             console.log('Delete result:', result);
             
             // Reload participants for the current activity
@@ -808,10 +854,10 @@ class AdminController {
     // Show add participant modal
     async showAddParticipantModal() {
         try {
-            const activiteId = document.getElementById('activite-select').value;
+            const item = this.selectedItem();
             
-            if (!activiteId) {
-                alert('Veuillez sélectionner une activité avant d\'ajouter un participant.');
+            if (!item) {
+                alert('Veuillez sélectionner une randonnée ou un séjour avant d\'ajouter un participant.');
                 return;
             }
             
@@ -842,16 +888,15 @@ class AdminController {
     // Add a participant
     async addParticipant() {
         try {
-            const activiteId = document.getElementById('activite-select').value;
+            const item = this.selectedItem();
             const userId = document.getElementById('participant-user').value;
            
-            if (!activiteId || !userId) {
-                alert('Veuillez sélectionner une activité et un utilisateur.');
+            if (!item || !userId) {
+                alert('Veuillez sélectionner une randonnée ou un séjour et un utilisateur.');
                 return;
             }
             
-            // Add the participant
-            await this.model.addParticipant(activiteId, userId);
+            await this.model.addParticipant(item.kind, item.id, userId);
             
             // Reload participants list
             this.loadParticipantsForActivity();
@@ -873,36 +918,51 @@ class AdminController {
     // Generate PDF for event
     async generateEventPDF() {
         try {
-            const activityId = document.getElementById('activite-select').value;
+            const item = this.selectedItem();
             
-            if (!activityId) {
-                alert('Veuillez sélectionner une activité');
+            if (!item) {
+                alert('Veuillez sélectionner une randonnée ou un séjour');
                 return;
             }
 
-            // Récupérer les informations de l'activité
-            const activite = await this.model.fetchActiviteForEdit(activityId);
-            const participants = await this.model.fetchActivityParticipants(activityId);
-            const randonnee = await this.model.fetchEventForEdit(activite.id_reference);
+            const participants = await this.model.fetchItemParticipants(item.kind, item.id);
+            let title = 'Sortie';
+            let details = [];
+            if (item.kind === 'sejour') {
+                const sejour = await this.model.fetchSejourForEdit(item.id);
+                title = sejour.titre || 'Séjour';
+                details = [
+                    `Type: Séjour`,
+                    `Date de début: ${sejour.dateDebut || '-'}`,
+                    `Date de fin: ${sejour.dateFin || '-'}`,
+                    `Lieu: ${sejour.lieu || '-'}`,
+                    `Commentaire: ${sejour.commentaire || '-'}`
+                ];
+            } else {
+                const randonnee = await this.model.fetchEventForEdit(item.id);
+                title = randonnee.name || 'Randonnée';
+                details = [
+                    `Type: Randonnée`,
+                    `Date: ${randonnee.date ? new Date(randonnee.date).toLocaleDateString() : '-'}`,
+                    `Lieu: ${randonnee.location || '-'}`,
+                    `Durée (h): ${randonnee.duration || '-'}`,
+                    `Distance (Km): ${randonnee.distance || '-'}`,
+                    `Denivele (m): ${randonnee.denivele || '-'}`,
+                    `Visiorando: ${randonnee.visiorando || '-'}`,
+                    `Description: ${randonnee.description || '-'}`
+                ];
+            }
 
             // Créer le PDF
             const { jsPDF } = window.jspdf;
             const doc = new jsPDF( { orientation: 'portrait', unit: 'mm', format: 'a4' } );
 
-            // Titre
             doc.setFontSize(20);
-            doc.text(activite.titre, 20, 20);
-
-            // Informations de l'activité
+            doc.text(title, 20, 20);
             doc.setFontSize(12);
-            doc.text(`Type: ${activite.type}`, 20, 40);
-            doc.text(`Date: ${new Date(activite.date_activation).toLocaleDateString()}`, 20, 50);
-            doc.text(`Lieu: ${randonnee.location}`, 20, 60);
-            doc.text(`Durée (h): ${randonnee.duration}`, 20, 70);
-            doc.text(`Distance (Km): ${randonnee.distance}`, 20, 80);
-            doc.text(`Denivele (m): ${randonnee.denivele}`, 20, 90);
-            doc.text(`Visiorando: ${randonnee.visiorando}`, 20, 100);
-            doc.text(`Description: ${randonnee.description}`, 20, 110, { maxWidth: 150 });
+            details.forEach((line, index) => {
+                doc.text(line, 20, 40 + index * 10, { maxWidth: 170 });
+            });
            
                 
            
@@ -956,167 +1016,11 @@ class AdminController {
             }
 
             // Sauvegarder le PDF
-            doc.save(`${activite.titre.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.pdf`);
+            doc.save(`${title.replace(/[^a-z0-9]/gi, '_').toLowerCase()}_${new Date().toISOString().split('T')[0]}.pdf`);
 
         } catch (error) {
             console.error('Error generating PDF:', error);
             alert(`Erreur lors de la génération du PDF: ${error.message}`);
-        }
-    }
-    
-    // Show activite modal for creation
-    async showActiviteModal(activite = null) {
-        console.log("Affichage du modal create ou edit pour l'activité:", activite);
-        
-        // Définir le titre du modal
-        document.getElementById('activite-modal-title').textContent = activite ? 'Modifier une activité' : 'Créer une nouvelle activité';
-        
-        // Si on modifie une activité existante, remplir le formulaire
-        if (activite !== null) {
-            console.log("Activité à modifier:", activite);
-            document.getElementById('activite-id').value = activite.id;
-            document.getElementById('activite-titre').value = activite.titre || '';
-            document.getElementById('activite-type').value = activite.type || '';
-            document.getElementById('activite-reference').value = activite.id_reference || '';
-            document.getElementById('activite-date').value = activite.date_activation ? activite.date_activation.split('T')[0] : '';
-            document.getElementById('activite-actif').checked = activite.actif === 1;
-            document.getElementById('activite-commentaire').value = activite.commentaire || '';
-            
-            // Charger les options de référence pour le type sélectionné
-            await this.loadReferenceOptions();
-        } else {
-            console.log("Création d'une nouvelle activité");
-            // Réinitialiser le formulaire
-            document.getElementById('activite-form').reset();
-            document.getElementById('activite-id').value = '';
-            document.getElementById('activite-form-message').innerHTML = '';
-        }
-
-        // Afficher le modal
-        document.getElementById('activite-modal').style.display = 'block';
-        
-        // Ajouter les écouteurs d'événements pour le modal
-        document.getElementById('close-activite-modal').addEventListener('click', () => {
-            document.getElementById('activite-modal').style.display = 'none';
-        });
-
-        // Ajouter l'écouteur pour le changement de type
-        const typeSelect = document.getElementById('activite-type');
-        // Supprimer l'ancien écouteur s'il existe
-        typeSelect.removeEventListener('change', this.handleTypeChange);
-        // Ajouter le nouvel écouteur
-        typeSelect.addEventListener('change', this.handleTypeChange.bind(this));
-        
-        // Gérer la soumission du formulaire
-        document.getElementById('activite-form').addEventListener('submit', async (event) => {
-            event.preventDefault();
-            
-            // Récupérer les données du formulaire
-            const activiteData = {
-                titre: document.getElementById('activite-titre').value,
-                type: document.getElementById('activite-type').value,
-                id_reference: document.getElementById('activite-reference').value,
-                date_activation: document.getElementById('activite-date').value,
-                actif: document.getElementById('activite-actif').checked,
-                commentaire: document.getElementById('activite-commentaire').value
-            };
-            
-            try {
-                let result;
-                if (activite) {
-                    // Mettre à jour une activité existante
-                    result = await this.model.updateActivite(activite.id, activiteData);
-                } else {
-                    // Créer une nouvelle activité
-                    result = await this.model.createActivite(activiteData);
-                }
-                
-                // Afficher un message de succès
-                document.getElementById('activite-form-message').innerHTML = `
-                    <div class="success-message">
-                        ${activite ? 'Activité mise à jour avec succès.' : 'Activité créée avec succès.'}
-                    </div>
-                `;
-                
-                // Recharger la liste des activités après un court délai
-                setTimeout(() => {
-                    document.getElementById('activite-modal').style.display = 'none';
-                    this.fetchActivites();
-                }, 1500);
-                
-            } catch (error) {
-                // Afficher un message d'erreur
-                document.getElementById('activite-form-message').innerHTML = `
-                    <div class="error-message">
-                        Erreur: ${error.message}
-                    </div>
-                `;
-            }
-        });
-    }
-    
-    // Nouvelle méthode pour gérer le changement de type
-    async handleTypeChange() {
-        console.log("Type d'activité changé");
-        await this.loadReferenceOptions();
-    }
-
-    // Load reference options based on activity type
-    async loadReferenceOptions() {
-        console.log("Chargement des options de référence");
-        const type = document.getElementById('activite-type').value;
-        const referenceSelect = document.getElementById('activite-reference');
-        
-        // Vider les options actuelles
-        referenceSelect.innerHTML = '<option value="">Sélectionner une référence</option>';
-        console.log("Type sélectionné:", type);
-        
-        try {
-            let options = [];
-            
-            // Charger les références selon le type
-            if (type === 'Randonnée') {
-                console.log("Chargement des références pour les randonnées");
-                const events = await this.model.fetchEvents();
-                options = events.map(event => ({
-                    id: event.id,
-                    name: `${event.name || 'Sans nom'} (${new Date(event.date).toLocaleDateString()})`
-                }));
-            } else if (type === 'Séjour') {
-                console.log("Chargement des références pour les séjours");
-                const sejours = await this.model.fetchSejours();
-                options = sejours.map(sejour => ({
-                    id: sejour.id,
-                    name: `${sejour.titre || 'Sans titre'} (${sejour.lieu || 'Sans lieu'})`
-                }));
-            } else if (type === 'Evenement') {
-                console.log("Type 'Evenement' sélectionné - aucune référence à charger");
-                // Pour les événements, on n'a pas besoin de références
-            }
-            
-            console.log(`${options.length} options trouvées pour le type ${type}`);
-            
-            // Ajouter les options au select
-            options.forEach(option => {
-                const optionElement = document.createElement('option');
-                optionElement.value = option.id;
-                optionElement.textContent = option.name;
-                referenceSelect.appendChild(optionElement);
-            });
-            
-        } catch (error) {
-            console.error('Erreur lors du chargement des références:', error);
-        }
-    }
-    
-    // Update titre from reference
-    updateTitreFromReference() {
-        const referenceSelect = document.getElementById('activite-reference');
-        const titreInput = document.getElementById('activite-titre');
-        
-        if (referenceSelect.value && !titreInput.value) {
-            const selectedOption = referenceSelect.options[referenceSelect.selectedIndex];
-            titreInput.value = selectedOption.textContent || '';
         }
     }
 }

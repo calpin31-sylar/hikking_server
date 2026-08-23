@@ -93,13 +93,18 @@ router.get('/activities', auth, async (req, res) => {
     console.log('DEBUG: Récupération des activités pour userId:', req.user.id);
     
     // Récupérer les participations de l'utilisateur
-    const sql = `SELECT p.*, a.titre, a.type, a.id_reference
+    const sql = `SELECT p.*, e.name as titre, 'Randonnée' as type, e.id as id_reference
                 FROM participants p
-                JOIN activite a ON p.eventId = a.id
-                WHERE p.userId = ?
-                ORDER BY a.date_activation ASC`;
+                JOIN events e ON p.eventId = e.id
+                WHERE p.userId = ? AND COALESCE(p.itemType, 'event') = 'event'
+                UNION ALL
+                SELECT p.*, s.titre, 'Séjour' as type, s.id as id_reference
+                FROM participants p
+                JOIN sejour s ON p.eventId = s.id
+                WHERE p.userId = ? AND p.itemType = 'sejour'
+                ORDER BY 1`;
                 
-    db.all(sql, [req.user.id], (err, rows) => {
+    db.all(sql, [req.user.id, req.user.id], (err, rows) => {
       if (err) {
         console.error('ERROR: Erreur SQL lors de la récupération des événements utilisateur:', err.message);
         return res.status(500).json({ message: 'Erreur serveur' });

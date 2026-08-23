@@ -64,7 +64,11 @@ function initDb() {
       difficulty TEXT,
       createdBy INTEGER,
       createdAt DATETIME DEFAULT CURRENT_TIMESTAMP,
-      FOREIGN KEY (createdBy) REFERENCES users(id)
+      animateur INTEGER,
+      actif INTEGER DEFAULT 0,
+      dateActivation DATE,
+      FOREIGN KEY (createdBy) REFERENCES users(id),
+      FOREIGN KEY (animateur) REFERENCES users(id)
     )`);
 
     // Participants junction table
@@ -72,11 +76,11 @@ function initDb() {
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       userId INTEGER NOT NULL,
       eventId INTEGER NOT NULL,
+      itemType TEXT NOT NULL DEFAULT 'event',
       status TEXT NOT NULL, /* 'registered', 'attended', 'canceled' */
       registeredAt DATETIME DEFAULT CURRENT_TIMESTAMP,
       FOREIGN KEY (userId) REFERENCES users(id),
-      FOREIGN KEY (eventId) REFERENCES events(id),
-      UNIQUE(userId, eventId)
+      UNIQUE(userId, eventId, itemType)
     )`);
   });
 }

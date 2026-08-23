@@ -30,6 +30,9 @@ router.post(
     body('visiorando', 'Le lien Visiorando est invalide').optional(),
     body('distance', 'La distance doit être un nombre positif').optional().isFloat({ min: 0 }),
     body('description', 'La description doit être une chaîne de caractères').optional().isString(),
+    body('animateur', 'L\'animateur doit être un identifiant utilisateur').optional({ checkFalsy: true }).isInt({ min: 1 }),
+    body('actif').optional(),
+    body('dateActivation').optional({ checkFalsy: true }).isISO8601().withMessage('Date d\'activation invalide'),
   ],
   async (req, res) => {
     // Check for validation errors
@@ -85,6 +88,10 @@ router.get('/', async (req, res) => {
     if (req.query.difficulty) {
       filters.difficulty = req.query.difficulty;
     }
+
+    if (req.query.published === 'true') {
+      filters.published = true;
+    }
     
     const events = await eventService.getEvents(filters);
     res.json(events);
@@ -122,11 +129,13 @@ router.post('/:id/register', auth, async (req, res) => {
     if (!event) {
       return res.status(404).json({ message: 'Événement non trouvé' });
     }
+
+    const userId = req.body.userId || req.user.id;
     
     // Vérifier si l'utilisateur est déjà inscrit mais a annulé
     db.get(
-      'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
-      [req.params.id, req.user.id],
+      "SELECT * FROM participants WHERE eventId = ? AND userId = ? AND COALESCE(itemType, 'event') = 'event'",
+      [req.params.id, userId],
       async (err, participant) => {
         if (err) {
           console.error('Error checking existing participation:', err);
@@ -136,8 +145,8 @@ router.post('/:id/register', auth, async (req, res) => {
         // Si l'utilisateur a déjà une participation et qu'elle est annulée, la réactiver
         if (participant && participant.status === 'canceled') {
           db.run(
-            'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?',
-            ['registered', req.params.id, req.user.id],
+            "UPDATE participants SET status = ? WHERE eventId = ? AND userId = ? AND COALESCE(itemType, 'event') = 'event'",
+            ['registered', req.params.id, userId],
             async function(err) {
               if (err) {
                 console.error('Error restoring registration:', err);
@@ -164,7 +173,7 @@ router.post('/:id/register', auth, async (req, res) => {
         } else {
           // Sinon, tentative d'inscription normale
           try {
-            const registrationResult = await eventService.registerParticipant(req.params.id, req.user.id);
+            const registrationResult = await eventService.registerParticipant(req.params.id, userId);
             console.log('Résultat de l\'inscription:', registrationResult);
             
             res.json({
@@ -199,7 +208,8 @@ router.post('/:id/cancel', auth, async (req, res) => {
     }
     
     // Cancel participation
-    const result = await eventService.cancelParticipation(req.params.id, req.user.id);
+    const userId = req.body.userId || req.user.id;
+    const result = await eventService.cancelParticipation(req.params.id, userId);
     
     // Si la participation était déjà annulée
     if (result.alreadyCanceled) {
@@ -222,6 +232,86 @@ router.post('/:id/cancel', auth, async (req, res) => {
   }
 });
 
+// @route   POST /api/events/:id/unregister
+// @desc    Alias de cancel, accepte userId (inscription famille)
+router.post('/:id/unregister', auth, async (req, res) => {
+  try {
+    const event = await eventService.getEventById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ message: 'Événement non trouvé' });
+    }
+    const userId = req.body.userId || req.user.id;
+    await eventService.cancelParticipation(req.params.id, userId);
+    res.json({ message: 'Désinscription réussie', registered: false });
+  } catch (error) {
+    if (error.message === 'Participation non trouvée') {
+      return res.status(404).json({ message: error.message });
+    }
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
+router.get('/:id/registration', auth, async (req, res) => {
+  try {
+    const event = await eventService.getEventById(req.params.id);
+    if (!event) {
+      return res.status(404).json({ message: 'Événement non trouvé' });
+    }
+    const userId = req.query.userId || req.user.id;
+    db.get(
+      "SELECT * FROM participants WHERE eventId = ? AND userId = ? AND status = ? AND COALESCE(itemType, 'event') = 'event'",
+      [req.params.id, userId, 'registered'],
+      (err, registration) => {
+        if (err) {
+          return res.status(500).json({ message: 'Erreur serveur' });
+        }
+        if (registration) {
+          return res.json({ registered: true, registeredAt: registration.registeredAt });
+        }
+        res.json({ registered: false });
+      }
+    );
+  } catch (error) {
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
+router.get('/:id/inscrits', auth, async (req, res) => {
+  try {
+    db.get(
+      "SELECT COUNT(*) as count FROM participants WHERE eventId = ? AND status = ? AND COALESCE(itemType, 'event') = 'event'",
+      [req.params.id, 'registered'],
+      (err, result) => {
+        if (err) {
+          return res.status(500).json({ message: 'Erreur serveur' });
+        }
+        res.json({ inscrits: result ? result.count : 0 });
+      }
+    );
+  } catch (error) {
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
+router.get('/:id/organisateurs', auth, async (req, res) => {
+  try {
+    db.get(
+      `SELECT COUNT(*) as count FROM participants p
+       JOIN users u ON p.userId = u.id
+       WHERE p.eventId = ? AND u.organizer = 1 AND p.status = 'registered' AND COALESCE(p.itemType, 'event') = 'event'`,
+      [req.params.id],
+      (err, result) => {
+        if (err) {
+          return res.status(500).json({ message: 'Erreur serveur' });
+        }
+        res.json({ organisateurs: result ? result.count : 0 });
+      }
+    );
+  } catch (error) {
+    res.status(500).json({ message: 'Erreur serveur' });
+  }
+});
+
 // @route   GET /api/events/:id/participants
 // @desc    Get participants for an event
 // @access  Public
@@ -232,7 +322,7 @@ router.get('/:id/participants', async (req, res) => {
       SELECT u.id, u.firstName, u.lastName, u.email, u.profilePicture, p.status, p.registeredAt 
       FROM participants p
       JOIN users u ON p.userId = u.id
-      WHERE p.eventId = ?
+      WHERE p.eventId = ? AND COALESCE(p.itemType, 'event') = 'event'
       ORDER BY p.registeredAt ASC
     `;
     
@@ -325,7 +415,10 @@ router.put(
     body('altitudeMax', 'L\'altitude maximum doit être un nombre positif').optional().isInt({ min: 0 }),
     body('denivele', 'Le dénivelé doit être un nombre positif').optional().isInt({ min: 0 }),
     body('visiorando', 'Le lien Visiorando est invalide').optional(),
-    body('distance', 'La distance doit être un nombre positif').optional().isFloat({ min: 0 })
+    body('distance', 'La distance doit être un nombre positif').optional().isFloat({ min: 0 }),
+    body('animateur', 'L\'animateur doit être un identifiant utilisateur').optional({ checkFalsy: true }).isInt({ min: 1 }),
+    body('actif').optional(),
+    body('dateActivation').optional({ checkFalsy: true }).isISO8601().withMessage('Date d\'activation invalide')
   ],
   async (req, res) => {
     // Vérifier les droits d'admin
@@ -352,15 +445,18 @@ router.put(
       const updateFields = [
         'name', 'location', 'startPoint', 'date', 'duration', 'difficulty', 'description',
         'effortIPB', 'technicite', 'risques', 'altitudeMin', 'altitudeMax', 'denivele', 
-        'visiorando', 'distance'
+        'visiorando', 'distance', 'animateur', 'actif', 'dateActivation'
       ];
       
       const updateData = {};
       updateFields.forEach(field => {
         if (req.body[field] !== undefined) {
-          updateData[field] = req.body[field];
+          updateData[field] = req.body[field] === '' ? null : req.body[field];
         }
       });
+      if (updateData.actif !== undefined) {
+        updateData.actif = (updateData.actif === true || updateData.actif === 1 || updateData.actif === '1' || updateData.actif === 'true') ? 1 : 0;
+      }
       
       // Créer la requête SQL dynamique
       const fieldsToUpdate = Object.keys(updateData).map(field => `${field} = ?`).join(', ');

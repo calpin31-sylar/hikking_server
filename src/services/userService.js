@@ -120,7 +120,7 @@ const userService = {
       const pastSql = `
         SELECT e.*, p.status
         FROM events e
-        JOIN participants p ON e.id = p.eventId
+        JOIN participants p ON e.id = p.eventId AND COALESCE(p.itemType, 'event') = 'event'
         WHERE p.userId = ? AND e.date < ?
         ORDER BY e.date DESC
       `;
@@ -128,7 +128,7 @@ const userService = {
       const futureSql = `
         SELECT e.*, p.status
         FROM events e
-        JOIN participants p ON e.id = p.eventId
+        JOIN participants p ON e.id = p.eventId AND COALESCE(p.itemType, 'event') = 'event'
         WHERE p.userId = ? AND e.date >= ?
         ORDER BY e.date ASC
       `;

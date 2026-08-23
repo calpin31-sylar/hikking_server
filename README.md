@@ -1,6 +1,6 @@
 # Hiking Server — Serveur de gestion de randonnées
 
-Un site web pour organiser des randonnées : les membres s'inscrivent, consultent les sorties prévues, et s'y inscrivent. Les administrateurs créent les randonnées, les séjours et gèrent les utilisateurs.
+Un site web pour organiser des randonnées : les membres consultent les sorties publiées et s'y inscrivent. Les administrateurs créent les randonnées, les séjours et gèrent les utilisateurs.
 
 ---
 
@@ -9,8 +9,10 @@ Un site web pour organiser des randonnées : les membres s'inscrivent, consulten
 - Un **serveur Node.js** (Express) qui fournit une API et sert les pages web.
 - Une **base de données SQLite** : un simple fichier (`data/hiking.db`), pas de serveur de base de données à installer.
 - Deux interfaces web :
-  - **Site membre** : `http://localhost:18000` (liste des randos, inscription…)
-  - **Administration** : `http://localhost:18000/admin` (créer des randos, gérer les utilisateurs, la base…)
+  - **Site membre** : `http://localhost:18000` (liste des randos et séjours publiés, inscription…)
+  - **Administration** : `http://localhost:18000/admin` (créer des randos / séjours, gérer les utilisateurs, la base…)
+
+L'accueil membre lit **directement** les tables `events` et `sejour`. Une sortie n'apparaît que si elle est **active** et que sa **date d'activation** est vide ou déjà passée.
 
 ---
 
@@ -44,6 +46,8 @@ Puis ouvrir `http://localhost:18000` dans le navigateur. C'est tout.
 | `npm start` | Lance le serveur en mode production |
 | `npm run migrate` | Met à jour la structure de la base de données (ajoute les colonnes/tables manquantes, sans effacer les données) |
 | `npm run backup` | Crée une sauvegarde de la base de données |
+
+> `npm run migrate` peut échouer sur une base déjà à jour (colonne en double sur une ancienne migration). Dans ce cas, lancer uniquement la migration manquante, par exemple : `node -e "require('./src/migrations/drop_activite').migrate()"` .
 
 ---
 
@@ -84,10 +88,11 @@ hikking_server/
 │   └── scripts/          ← Outils (sauvegarde…)
 ├── public/               ← Les pages web (frontend)
 │   ├── index.html        ← Page d'accueil / connexion
-│   ├── users.html        ← Site membre
+│   ├── users.html        ← Site membre (liste + inscriptions)
 │   ├── admin-db.html     ← Interface d'administration
 │   ├── css/admin.css     ← Style de l'admin
 │   └── js/admin/         ← Code JavaScript de l'admin (modèle / vue / contrôleur)
+│       └── materialDateTimePicker.js  ← Calendrier / horloge Material
 ├── data/
 │   └── hiking.db         ← LA BASE DE DONNÉES (à ne jamais supprimer !)
 ├── uploads/              ← Photos de profil et documents envoyés
@@ -98,17 +103,26 @@ hikking_server/
 
 ## 6. La base de données
 
+### Qui apparaît sur l'accueil ?
+
+Une **randonnée** (`events`) ou un **séjour** (`sejour`) est visible si :
+
+1. `actif = 1` (interrupteur « Actif » dans l'admin)
+2. **et** `dateActivation` est vide **ou** déjà passée (comparée à la date du jour)
+
+Sinon la sortie existe en base (on peut la préparer à l'avance) mais n'est pas listée. Couper l'interrupteur = la retirer / l'annuler.
+
+L'ancienne table `activite` (couche de publication) a été **supprimée**. Plus d'onglet Activités dans l'admin.
+
 ### Schéma (qui est relié à quoi)
 
 ```mermaid
 erDiagram
-    users ||--o{ events : "crée"
+    users ||--o{ events : "crée / anime"
     users ||--o{ participants : "s'inscrit"
-    events ||--o{ participants : "a des inscrits"
+    events ||--o{ participants : "inscrits rando"
+    sejour ||--o{ participants : "inscrits séjour"
     users ||--o{ sejour : "crée"
-    users ||--o{ activite : "crée"
-    activite }o--|| events : "peut référencer"
-    activite }o--|| sejour : "peut référencer"
 
     users {
         int id PK
@@ -125,28 +139,26 @@ erDiagram
         text name
         text location
         datetime date
-        text difficulty
+        int animateur FK
+        int actif
+        date dateActivation
         int createdBy FK
-    }
-    participants {
-        int id PK
-        int userId FK
-        int eventId FK
-        text status
     }
     sejour {
         int id PK
         text titre
         date dateDebut
         date dateFin
-        blob document
+        int actif
+        date dateActivation
+        int createdBy FK
     }
-    activite {
+    participants {
         int id PK
-        text titre
-        text type
-        int id_reference
-        bool actif
+        int userId FK
+        int eventId "id rando ou séjour"
+        text itemType "event ou sejour"
+        text status
     }
 ```
 
@@ -165,7 +177,7 @@ erDiagram
 | isVerified | BOOLEAN | 1 = email vérifié |
 | admin | BOOLEAN | 1 = administrateur |
 | superAdmin | BOOLEAN | 1 = super administrateur |
-| organizer | BOOLEAN | 1 = peut créer des randonnées |
+| organizer | BOOLEAN | 1 = peut créer des randonnées, peut être choisi comme animateur |
 | createdAt | DATETIME | Date de création du compte |
 
 **`events` — les randonnées**
@@ -179,26 +191,19 @@ erDiagram
 | startPoint | TEXT | Point de rendez-vous |
 | date | DATETIME | Date et heure de départ |
 | duration | INTEGER | Durée en heures |
-| difficulty | TEXT | `facile`, `moyenne` ou `difficile` |
-| effortIPB | INTEGER | Cotation effort (1 à 200) |
+| difficulty | TEXT | `facile`, `moyenne` ou `difficile` (formulaire de modification) |
+| effortIPB | INTEGER | Cotation effort / IBP (1 à 200) |
 | technicite | INTEGER | Technicité (1 à 5) |
 | risques | INTEGER | Risques (1 à 5) |
 | altitudeMin / altitudeMax | INTEGER | Altitudes en mètres |
 | denivele | INTEGER | Dénivelé en mètres |
 | distance | REAL | Distance en km |
 | visiorando | INTEGER | Référence Visiorando |
+| animateur | INTEGER | id de l'utilisateur organisateur qui anime la sortie |
+| actif | INTEGER | 1 = pourra apparaître sur l'accueil (selon la date d'activation) |
+| dateActivation | DATE | Date de mise en ligne (vide = dès que actif) |
 | createdBy | INTEGER | id de l'utilisateur créateur |
 | createdAt | DATETIME | Date de création de la fiche |
-
-**`participants` — qui est inscrit à quoi**
-
-| Colonne | Type | Explication |
-|---------|------|-------------|
-| id | INTEGER | Numéro unique |
-| userId | INTEGER | id de l'utilisateur |
-| eventId | INTEGER | id de la randonnée |
-| status | TEXT | `registered` (inscrit), `attended` (a participé), `canceled` (annulé) |
-| registeredAt | DATETIME | Date d'inscription |
 
 **`sejour` — les séjours de plusieurs jours**
 
@@ -211,20 +216,23 @@ erDiagram
 | dateDebut / dateFin | DATE | Dates du séjour |
 | commentaire | TEXT | Notes libres |
 | document | BLOB | Document joint (PDF…) |
+| actif | INTEGER | Même règle de publication que les randonnées |
+| dateActivation | DATE | Date de mise en ligne |
 | createdBy | INTEGER | id du créateur |
+| createdAt / updatedAt | DATETIME | Dates de création / modification |
 
-**`activite` — le tableau d'affichage (regroupe randos et séjours)**
+**`participants` — qui est inscrit à quoi**
 
 | Colonne | Type | Explication |
 |---------|------|-------------|
 | id | INTEGER | Numéro unique |
-| titre | TEXT | Titre affiché |
-| type | TEXT | `Randonnée`, `Evenement` ou `Séjour` |
-| id_reference | INTEGER | id de la rando ou du séjour référencé |
-| actif | BOOLEAN | 1 = visible sur le site |
-| date_activation | DATE | Date de mise en ligne |
-| commentaire | TEXT | Notes libres |
-| createdBy | INTEGER | id du créateur |
+| userId | INTEGER | id de l'utilisateur |
+| eventId | INTEGER | id de la randonnée **ou** du séjour |
+| itemType | TEXT | `event` = randonnée, `sejour` = séjour (évite de mélanger deux ids identiques) |
+| status | TEXT | `registered` (inscrit), `attended` (a participé), `canceled` (annulé) |
+| registeredAt | DATETIME | Date d'inscription |
+
+Contrainte d'unicité : un même utilisateur ne peut s'inscrire qu'une fois à la même sortie (`userId` + `eventId` + `itemType`).
 
 ---
 
@@ -232,6 +240,8 @@ erDiagram
 
 > **Comment lire :** `GET` = lire des données, `POST` = créer, `PUT` = modifier, `DELETE` = supprimer.
 > 🔑 = il faut être connecté (jeton JWT dans l'en-tête `x-auth-token`). 👮 = il faut être admin.
+
+Les inscriptions famille passent le `userId` dans le corps (register / unregister) ou en query (`?userId=` pour vérifier le statut).
 
 ### Authentification — `/api/auth`
 
@@ -256,50 +266,45 @@ POST /api/auth/login
 |---------|-------|----------------|
 | GET | `/api/users/me` 🔑 | Mon profil |
 | POST | `/api/users/profile-picture` 🔑 | Envoyer ma photo de profil |
-| GET | `/api/users/activities` 🔑 | Mes randos passées et à venir |
+| GET | `/api/users/activities` 🔑 | Mes inscriptions (randonnées et séjours) |
 
 ### Randonnées — `/api/events`
 
 | Méthode | Route | Ce que ça fait |
 |---------|-------|----------------|
-| GET | `/api/events` | Liste des randonnées (filtres : `dateFrom`, `dateTo`, `difficulty`) |
+| GET | `/api/events` | Liste des randonnées (filtres : `dateFrom`, `dateTo`, `difficulty`, `published=true`) |
 | GET | `/api/events/:id` | Détail d'une randonnée |
-| POST | `/api/events` 🔑 | Créer une randonnée |
+| POST | `/api/events` 🔑 | Créer une randonnée (organisateur ou admin) |
 | PUT | `/api/events/:id` 🔑 | Modifier une randonnée |
-| POST | `/api/events/:id/register` 🔑 | M'inscrire à la randonnée |
-| POST | `/api/events/:id/cancel` 🔑 | Annuler mon inscription |
+| POST | `/api/events/:id/register` 🔑 | Inscrire un membre (`userId` optionnel pour la famille) |
+| POST | `/api/events/:id/cancel` 🔑 | Annuler une inscription |
+| POST | `/api/events/:id/unregister` 🔑 | Alias de cancel (désinscription famille) |
+| GET | `/api/events/:id/registration` 🔑 | Suis-je inscrit ? |
+| GET | `/api/events/:id/inscrits` 🔑 | Nombre d'inscrits |
+| GET | `/api/events/:id/organisateurs` 🔑 | Nombre d'inscrits organisateurs (GOBB) |
 | GET | `/api/events/:id/participants` | Liste des inscrits |
 | POST | `/api/events/:id/notify` 🔑 | Envoyer un email aux inscrits |
+
+`GET /api/events?published=true` : uniquement les randonnées actives dont la date d'activation est due. C'est ce que lit l'accueil.
 
 ### Séjours — `/api/sejours`
 
 | Méthode | Route | Ce que ça fait |
 |---------|-------|----------------|
-| GET | `/api/sejours` | Liste des séjours (filtres : `dateDebut`, `dateFin`) |
+| GET | `/api/sejours` | Liste des séjours (filtres : `dateDebut`, `dateFin`, `lieu`, `published=true`) |
 | GET | `/api/sejours/:id` | Détail d'un séjour |
 | GET | `/api/sejours/document/:id` | Télécharger le document joint |
 | POST | `/api/sejours` 🔑👮 | Créer un séjour (avec document) |
 | PUT | `/api/sejours/:id` 🔑👮 | Modifier un séjour |
 | DELETE | `/api/sejours/:id` 🔑👮 | Supprimer un séjour |
+| POST | `/api/sejours/:id/register` 🔑 | Inscrire un membre |
+| POST | `/api/sejours/:id/unregister` 🔑 | Désinscrire un membre |
+| GET | `/api/sejours/:id/registration` 🔑 | Suis-je inscrit ? |
+| GET | `/api/sejours/:id/inscrits` 🔑 | Nombre d'inscrits |
+| GET | `/api/sejours/:id/organisateurs` 🔑 | Nombre d'inscrits organisateurs |
+| GET | `/api/sejours/:id/participants` 🔑 | Liste des inscrits |
 
-### Activités — `/api/activites`
-
-| Méthode | Route | Ce que ça fait |
-|---------|-------|----------------|
-| GET | `/api/activites` | Liste des activités (filtres : `type`, `dateDebut`, `actif`) |
-| GET | `/api/activites/:id` | Détail d'une activité |
-| GET | `/api/activites/type/:type` | Activités d'un type donné |
-| GET | `/api/activites/reference/:type/:id` | Activité liée à une rando/séjour |
-| POST | `/api/activites` 🔑👮 | Créer une activité |
-| PUT | `/api/activites/:id` 🔑👮 | Modifier une activité |
-| PATCH | `/api/activites/:id/toggle` 🔑👮 | Activer / désactiver |
-| DELETE | `/api/activites/:id` 🔑👮 | Supprimer |
-| POST | `/api/activites/:id/register` 🔑 | M'inscrire |
-| POST | `/api/activites/:id/unregister` 🔑 | Me désinscrire |
-| GET | `/api/activites/:id/registration` 🔑 | Suis-je inscrit ? |
-| GET | `/api/activites/:id/participants` 🔑 | Liste des participants |
-| GET | `/api/activites/:id/inscrits` 🔑 | Nombre d'inscrits |
-| GET | `/api/activites/:id/organisateurs` 🔑 | Liste des organisateurs |
+`GET /api/sejours?published=true` : même règle de publication que les randonnées.
 
 ### Administration — `/api/admin` (réservé aux admins)
 
@@ -317,6 +322,8 @@ POST /api/auth/login
 | GET | `/api/admin/db/restore/:filename` | Restaurer une sauvegarde |
 | POST | `/api/admin/user/privileges` | Modifier les droits admin d'un utilisateur |
 | POST | `/api/admin/user/organizer` | Donner / retirer le statut Organisateur |
+
+Onglets admin : Utilisateurs, Randonnées, Participants, Séjours, Créer une randonnée, Gestion des utilisateurs, Débogage, Sauvegarde. Plus d'onglet Activités.
 
 > ⚠️ Bug connu : le bouton « Envoyer notification » de la page admin ne fait rien
 > (aucun code JavaScript branché dessus, et la route backend `notify-event` a un
@@ -338,6 +345,8 @@ Le site public tourne sur un **Raspberry Pi** du réseau local :
 
 ### Déployer une nouvelle version
 
+Ne déployer **que sur demande explicite**. Tester d'abord en local (`http://localhost:18000`).
+
 ```powershell
 # 1. Depuis le PC : pousser le code sur GitHub
 git push origin v3.1
@@ -346,6 +355,8 @@ git push origin v3.1
 ssh pi@192.168.1.3 "cd ~/hikking_server && git pull origin v3.1 && npm install --no-audit && pm2 restart hikking-server"
 ```
 
+Le `package.json` du Pi a un ajout local (`jspdf`) : le préserver en cas de conflit au pull (stash / pop).
+
 ### Consulter les logs du Pi
 
 ```powershell
@@ -353,10 +364,19 @@ ssh pi@192.168.1.3 "pm2 logs hikking-server --lines 50 --nostream"
 ```
 
 > ⚠️ La base `data/hiking.db` du Pi contient les **vraies données** : ne jamais la remplacer par celle du PC.
+> Au premier déploiement de cette version, la migration `drop_activite` recopie les inscriptions encore liées aux anciens ids d'activité vers les randonnées / séjours.
 
 ---
 
 ## 9. Historique des versions
+
+### Version 1.4.0 (23/08/2026)
+- **Publication** : champs `actif` et `dateActivation` sur les randonnées et les séjours. L'accueil lit `events` et `sejour` (`?published=true`), plus la table `activite`.
+- **Suppression** de l'onglet / l'API / la table `activite`.
+- **Inscriptions** stockées avec `itemType` (`event` ou `sejour`) pour ne pas mélanger les ids.
+- **Animateur** sur chaque randonnée (utilisateur `organizer`). Colonne IBP dans la liste admin.
+- **Sélecteur Material** (calendrier français, horloge 24 h) sur les dates admin. Flatpickr retiré.
+- Inscription / désinscription sur la fiche membre via les boutons **+** / **−** (famille).
 
 ### Version 1.3.0 (23/08/2026)
 - **Sélecteur de date/heure** (calendrier français, format jj/mm/aaaa, 24 h) dans la création de randonnée et le filtre des activités.

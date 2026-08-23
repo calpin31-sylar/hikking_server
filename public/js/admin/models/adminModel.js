@@ -352,145 +352,19 @@ class AdminModel {
         }
     }
 
-    // Récupérer les activités avec filtres
-    async fetchActivites(filters = {}) {
-        try {
-            // Construire l'URL avec les filtres
-            let url = `${this.API_URL}/activites`;
-            const params = new URLSearchParams();
-            
-            if (filters.type) params.append('type', filters.type);
-            if (filters.dateDebut) params.append('dateFrom', filters.dateDebut);
-            if (filters.actif !== undefined) params.append('actif', filters.actif);
-            
-            if (params.toString()) {
-                url += `?${params.toString()}`;
-            }
-            
-            const response = await this.fetchWithAuth(url);
-            
-            if (!response.ok) {
-                throw new Error(`Erreur lors du chargement des activités: ${response.statusText}`);
-            }
-            
-            const data = await response.json();
-            
-            // S'assurer que les données sont un tableau
-            return Array.isArray(data) ? data : [];
-        } catch (error) {
-            console.error('Error fetching activites:', error);
-            throw error;
-        }
+    itemPath(kind, id) {
+        return kind === 'sejour' ? `${this.API_URL}/sejours/${id}` : `${this.API_URL}/events/${id}`;
     }
 
-    // Récupérer une activité pour édition
-    async fetchActiviteForEdit(activiteId) {
+    async fetchItemParticipants(kind, id) {
         try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activiteId}`);
-            
-            if (!response.ok) {
-                throw new Error(`Erreur lors de la récupération de l'activité: ${response.statusText}`);
-            }
-            
-            return await response.json();
-        } catch (error) {
-            console.error('Error fetching activite for edit:', error);
-            throw error;
-        }
-    }
-
-    // Créer une nouvelle activité
-    async createActivite(activiteData) {
-        try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites`, {
-                method: 'POST',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(activiteData)
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
-            }
-            
-            return await response.json();
-        } catch (error) {
-            console.error('Error creating activite:', error);
-            throw error;
-        }
-    }
-
-    // Mettre à jour une activité
-    async updateActivite(activiteId, activiteData) {
-        try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activiteId}`, {
-                method: 'PUT',
-                headers: {
-                    'Content-Type': 'application/json'
-                },
-                body: JSON.stringify(activiteData)
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
-            }
-            
-            return await response.json();
-        } catch (error) {
-            console.error('Error updating activite:', error);
-            throw error;
-        }
-    }
-
-    // Supprimer une activité
-    async deleteActivite(activiteId) {
-        try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activiteId}`, {
-                method: 'DELETE'
-            });
-            
-            if (!response.ok) {
-                const errorData = await response.json();
-                throw new Error(errorData.message || `Erreur HTTP: ${response.status}`);
-            }
-            
-            return await response.json();
-        } catch (error) {
-            console.error('Error deleting activite:', error);
-            throw error;
-        }
-    }
-
-    // Basculer l'état actif d'une activité
-    async toggleActivite(activiteId) {
-        try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activiteId}/toggle`, {
-                method: 'PATCH'
-            });
-            if (!response.ok) {
-                throw new Error(`Erreur lors de la mise à jour de l'activité: ${response.statusText}`);
-            }
-        } catch (error) {
-            console.error('Error toggling activite:', error);
-            throw error;
-        }
-    }
-
-    // Récupérer les participants d'une activité
-    async fetchActivityParticipants(activityId) {
-        try {
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activityId}/participants`);
-            
+            const response = await this.fetchWithAuth(`${this.itemPath(kind, id)}/participants`);
             if (!response.ok) {
                 throw new Error(`Erreur lors de la récupération des participants: ${response.statusText}`);
             }
-            console.log(response);
             return await response.json();
         } catch (error) {
-            console.error('Error fetching activity participants:', error);
+            console.error('Error fetching item participants:', error);
             throw error;
         }
     }
@@ -635,16 +509,13 @@ class AdminModel {
     }
 
     // Delete/unregister a participant
-    async deleteParticipant(activityId, userId) {
+    async deleteParticipant(kind, activityId, userId) {
         if (!activityId || !userId) {
-            throw new Error('Les IDs de l\'activité et de l\'utilisateur sont requis');
+            throw new Error('Les IDs de l\'élément et de l\'utilisateur sont requis');
         }
         
         try {
-            console.log(`Making API call to unregister user ${userId} from activity ${activityId}`);
-            
-            // Try to find the correct API endpoint
-            let endpoint = `${this.API_URL}/activites/${activityId}/unregister`;
+            let endpoint = `${this.itemPath(kind, activityId)}/unregister`;
             
             const response = await this.fetchWithAuth(endpoint, {
                 method: 'POST',
@@ -678,11 +549,9 @@ class AdminModel {
     }
 
     // Add a participant to an activity
-    async addParticipant(activityId, userId) {
+    async addParticipant(kind, activityId, userId) {
         try {
-            console.log(`Making API call to register user ${userId} to activity ${activityId}`);
-            
-            const response = await this.fetchWithAuth(`${this.API_URL}/activites/${activityId}/register`, {
+            const response = await this.fetchWithAuth(`${this.itemPath(kind, activityId)}/register`, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'

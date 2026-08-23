@@ -44,7 +44,10 @@ router.get('/db/users', (req, res) => {
 // @desc    Get all events from database
 // @access  Public (for testing purposes only, should be secured in production)
 router.get('/db/events', (req, res) => {
-  db.all(`SELECT * FROM events ORDER BY  date DESC`, [], (err, rows) => {
+  db.all(`SELECT e.*, TRIM(a.firstName || ' ' || a.lastName) as animateurName
+          FROM events e
+          LEFT JOIN users a ON e.animateur = a.id
+          ORDER BY e.date DESC`, [], (err, rows) => {
     if (err) {
       logDbError(err, 'SELECT events');
       return res.status(500).json({ error: 'Database error' });

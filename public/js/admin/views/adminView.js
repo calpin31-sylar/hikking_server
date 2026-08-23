@@ -68,6 +68,31 @@ class AdminView {
         
         html += '</table>';
         usersData.innerHTML = html;
+        this.populateOrganizerSelects(users);
+    }
+
+    // Remplit les listes Animateur avec les utilisateurs organisateurs
+    populateOrganizerSelects(users) {
+        const organizers = (users || []).filter(user => user.organizer === 1 || user.organizer === true);
+        organizers.sort((a, b) => {
+            const nameA = `${a.lastName || ''} ${a.firstName || ''}`.toLowerCase();
+            const nameB = `${b.lastName || ''} ${b.firstName || ''}`.toLowerCase();
+            return nameA.localeCompare(nameB, 'fr');
+        });
+
+        ['event-animateur', 'edit-event-animateur'].forEach(selectId => {
+            const select = document.getElementById(selectId);
+            if (!select) return;
+            const currentValue = select.value;
+            select.innerHTML = '<option value="">Sélectionner un animateur</option>';
+            organizers.forEach(user => {
+                const option = document.createElement('option');
+                option.value = user.id;
+                option.textContent = `${user.firstName || ''} ${user.lastName || ''}`.trim() || user.email;
+                select.appendChild(option);
+            });
+            if (currentValue) select.value = currentValue;
+        });
     }
 
     // Display events in a table
@@ -80,7 +105,7 @@ class AdminView {
         }
         
         let html = '<table>';
-        html += '<tr><th>ID</th><th>Nom</th><th>Lieu</th><th>Point de départ</th><th>Date</th><th>Durée (h)</th><th>Difficulté</th><th>Créé par</th><th>Date Création</th><th>Actions</th></tr>';
+        html += '<tr><th>ID</th><th>Nom</th><th>Lieu</th><th>Point de départ</th><th>Date</th><th>Durée (h)</th><th>IBP</th><th>Animateur</th><th>Actif</th><th>Date activation</th><th>Créé par</th><th>Date Création</th><th>Actions</th></tr>';
         
         events.forEach(event => {
             const eventDate = event.date ? new Date(event.date) : null;
@@ -93,7 +118,10 @@ class AdminView {
                 <td>${event.startPoint || '-'}</td>
                 <td>${eventDate ? eventDate.toLocaleString() : '-'}</td>
                 <td>${event.duration || '-'}</td>
-                <td>${event.difficulty || '-'}</td>
+                <td>${event.effortIPB || '-'}</td>
+                <td>${event.animateurName || '-'}</td>
+                <td>${event.actif === 1 || event.actif === true ? 'Oui' : 'Non'}</td>
+                <td>${event.dateActivation ? new Date(event.dateActivation).toLocaleDateString('fr-FR') : '-'}</td>
                 <td>${event.createdBy || '-'}</td>
                 <td>${eventCreatedAt ? eventCreatedAt.toLocaleString() : '-'}</td>
                 <td>
@@ -217,7 +245,7 @@ class AdminView {
         }
         
         let html = '<table>';
-        html += '<tr><th>ID</th><th>Titre</th><th>Lieu</th><th>Jours</th><th>Date Début</th><th>Date Fin</th><th>Document</th><th>Date Création</th><th>Actions</th></tr>';
+        html += '<tr><th>ID</th><th>Titre</th><th>Lieu</th><th>Jours</th><th>Date Début</th><th>Date Fin</th><th>Actif</th><th>Date activation</th><th>Document</th><th>Date Création</th><th>Actions</th></tr>';
         
         sejours.forEach(sejour => {
             // Formater les dates
@@ -237,6 +265,8 @@ class AdminView {
                 <td>${sejour.nbjour || '-'}</td>
                 <td>${dateDebut}</td>
                 <td>${dateFin}</td>
+                <td>${sejour.actif === 1 || sejour.actif === true ? 'Oui' : 'Non'}</td>
+                <td>${sejour.dateActivation ? new Date(sejour.dateActivation).toLocaleDateString('fr-FR') : '-'}</td>
                 <td>${documentHtml}</td>
                 <td>${createdAt}</td>
                 <td>
@@ -250,81 +280,30 @@ class AdminView {
         sejoursData.innerHTML = html;
     }
 
-    // Display activités
-    displayActivites(activites) {
-        const activitesData = document.getElementById('activites-data');
-        
-        // Vérifier si activites est un tableau
-        if (!activites) {
-            activitesData.innerHTML = '<p class="error">Erreur: données non reçues</p>';
-                return;
-            }
-            
-        if (!Array.isArray(activites)) {
-            console.error('Les activités reçues ne sont pas un tableau:', activites);
-            activitesData.innerHTML = '<p class="error">Erreur: format de données incorrect</p>';
-            return;
-        }
-        
-        if (activites.length === 0) {
-            activitesData.innerHTML = '<p>Aucune activité trouvée.</p>';
-            return;
-        }
-            
-        let html = '<table>';
-        html += '<tr><th>ID</th><th>Titre</th><th>Type</th><th>Référence</th><th>Date Activation</th><th>Actif</th><th>Date Création</th><th>Actions</th></tr>';
-        
-        activites.forEach(activite => {
-            // Formater les dates
-            const dateActivation = activite.date_activation ? new Date(activite.date_activation).toLocaleDateString() : '-';
-            const createdAt = activite.createdAt ? new Date(activite.createdAt).toLocaleString() : '-';
-            
-            // Formater l'affichage du statut actif
-            const actifHtml = activite.actif 
-                ? '<span style="color: green; font-weight: bold;">Oui</span>' 
-                : '<span style="color: red; font-weight: bold;">Non</span>';
-            
-            html += `<tr>
-                <td>${activite.id}</td>
-                <td>${activite.titre || '-'}</td>
-                <td>${activite.type || '-'}</td>
-                <td>${activite.id_reference || '-'}</td>
-                <td>${dateActivation}</td>
-                <td>${actifHtml}</td>
-                <td>${createdAt}</td>
-                <td>
-                    <button class="edit-activite-btn" data-activite-id="${activite.id}">Modifier</button>
-                    <button class="delete-activite-btn" data-activite-id="${activite.id}">Supprimer</button>
-                    <button class="toggle-activite-btn" data-activite-id="${activite.id}">${activite.actif ? 'Désactiver' : 'Activer'}</button>
-                </td>
-            </tr>`;
-        });
-        
-        html += '</table>';
-        activitesData.innerHTML = html;
-    }
+    populateItemSelect(events, sejours) {
+        const selectElement = document.getElementById('item-select');
+        selectElement.innerHTML = '<option value="">Sélectionner une randonnée ou un séjour</option>';
 
-    // Populate activités select box
-    populateActivitesSelect(activites) {
-        const selectElement = document.getElementById('activite-select');
-        
-        // Conserver uniquement l'option par défaut
-        selectElement.innerHTML = '<option value="">Sélectionner une activité</option>';
-        
-        // Ajouter les activités au sélecteur
-        if (Array.isArray(activites) && activites.length > 0) {
-            activites.forEach(activite => {
-                if (activite.actif === 1) { 
+        const addGroup = (label, items, kind, nameOf) => {
+            if (!Array.isArray(items) || items.length === 0) return;
+            const group = document.createElement('optgroup');
+            group.label = label;
+            items.forEach((item) => {
                 const option = document.createElement('option');
-                option.value = activite.id;
-                option.textContent = `${activite.id} - ${activite.titre} (${activite.type})`;
-                selectElement.appendChild(option);
-                }
+                option.value = `${kind}:${item.id}`;
+                option.textContent = `${item.id} - ${nameOf(item)}`;
+                group.appendChild(option);
             });
-        } else {
+            selectElement.appendChild(group);
+        };
+
+        addGroup('Randonnées', events, 'event', (e) => e.name || 'Sans nom');
+        addGroup('Séjours', sejours, 'sejour', (s) => s.titre || 'Sans titre');
+
+        if (selectElement.options.length === 1) {
             const option = document.createElement('option');
             option.disabled = true;
-            option.textContent = 'Aucune activité disponible ou activité non active';
+            option.textContent = 'Aucune randonnée ou séjour disponible';
             selectElement.appendChild(option);
         }
     }

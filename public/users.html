@@ -109,12 +109,6 @@
             gap: 10px;
             margin-top: 10px;
         }
-        .unregister-activity-btn {
-            background-color: #e74c3c;
-        }
-        .unregister-activity-btn:hover {
-            background-color: #c0392b;
-        }
         .status {
             font-weight: bold;
             color: #27ae60;
@@ -303,7 +297,6 @@
                     <div id="family-members-section" class="family-members-section hidden">
                         <!-- Sera rempli dynamiquement avec les membres de la famille -->
                     </div>
-                    <button id="unregister-activity-btn" class="hidden">Se désinscrire</button>
                     <button id="back-to-list-btn">Retour à la liste</button>
                     <div id="activity-action-message"></div>
                 </div>
@@ -365,13 +358,17 @@
         let token = localStorage.getItem('token');
         let userData = JSON.parse(localStorage.getItem('userData') || '{}');
         let currentActivityId = null;
+        let currentKind = 'event';
+
+        function itemApi(id, kind = currentKind) {
+            return kind === 'sejour' ? `${API_URL}/sejours/${id}` : `${API_URL}/events/${id}`;
+        }
         
         // DOM elements
         const logoutBtn = document.getElementById('logout-btn');
         const adminBtn = document.getElementById('admin-btn');
         const activitiesList = document.getElementById('activities-list');
         const activityDetails = document.getElementById('activity-details');
-        const unregisterActivityBtn = document.getElementById('unregister-activity-btn');
         const backToListBtn = document.getElementById('back-to-list-btn');
         const userNameEl = document.getElementById('user-name');
         const familyMembersSection = document.getElementById('family-members-section');
@@ -424,26 +421,33 @@
         // Fetch activities with optional filters
         async function fetchActivities(filters = {}) {
             try {
-                let url = `${API_URL}/activites?actif=true`;
-                
-                // Add filters to URL if provided
-                const queryParams = new URLSearchParams();
-                if (filters.type) queryParams.append('type', filters.type);
-                if (filters.dateFrom) queryParams.append('dateFrom', filters.dateFrom);
-                
-                if (queryParams.toString()) {
-                    url += `&${queryParams.toString()}`;
+                const eventsRes = await fetch(`${API_URL}/events?published=true`);
+                if (!eventsRes.ok) {
+                    throw new Error('Erreur lors du chargement des randonnées');
                 }
-                
-                const response = await fetch(url);
-                
-                if (!response.ok) {
-                    throw new Error('Erreur lors du chargement des activités');
+                const events = await eventsRes.json();
+
+                const sejoursRes = await fetch(`${API_URL}/sejours?published=true`);
+                if (!sejoursRes.ok) {
+                    throw new Error('Erreur lors du chargement des séjours');
                 }
-                
-                const activities = await response.json();
-                displayActivities(activities);
-                
+                const sejours = await sejoursRes.json();
+
+                const items = [
+                    ...events.map(event => ({
+                        ...event,
+                        kind: 'event',
+                        type: 'Randonnée',
+                        titre: event.name
+                    })),
+                    ...sejours.map(sejour => ({
+                        ...sejour,
+                        kind: 'sejour',
+                        type: 'Séjour',
+                        name: sejour.titre
+                    }))
+                ];
+                displayActivities(items);
             } catch (error) {
                 console.error('Fetch activities error:', error);
                 activitiesList.innerHTML = `<p class="error">Erreur de chargement des activités: ${error.message}</p>`;
@@ -463,76 +467,69 @@
                 activityCard.className = 'activity-card';
 
                 if (activity.type === 'Séjour') {
-                    // Récupérer les informations du séjour associé à l'activité
-                    const response = await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`);
-                    if (!response.ok) {
-                        throw new Error('Erreur lors du chargement des informations du séjour');
+                    let sejour = activity.kind === 'sejour' ? activity : null;
+                    if (!sejour) {
+                        const response = await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`);
+                        if (!response.ok) {
+                            throw new Error('Erreur lors du chargement des informations du séjour');
+                        }
+                        sejour = await response.json();
                     }
-
-                    const sejour = await response.json();
                 
                     const sejourStart = sejour.dateDebut ? new Date(sejour.dateDebut) : null;
                     const sejourStartFormatted = sejourStart ? sejourStart.toLocaleDateString('fr-FR') : 'Non précisée';
                     const sejourEnd = sejour.dateFin ? new Date(sejour.dateFin) : null;
                     const sejourEndFormatted = sejourEnd ? sejourEnd.toLocaleDateString('fr-FR') : 'Non précisée';
-
-                    const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
-                    const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
+                    const kind = activity.kind || 'event';
+                    const itemId = activity.id;
                 
                     activityCard.innerHTML = `
-                        <h3>${activity.titre}</h3>
-                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <h3>${sejour.titre || activity.titre}</h3>
+                        <p><strong>Type:</strong> Séjour</p>
                         <p><strong>Date de début:</strong> ${sejourStartFormatted}</p>
                         <p><strong>Date de fin:</strong> ${sejourEndFormatted}</p>
-                        <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
+                        <p class="registration-status" id="registration-status-${kind}-${itemId}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
+                            <button class="view-activity-btn" data-id="${itemId}" data-kind="${kind}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 } else if (activity.type === 'Randonnée') {
-                    // Récupérer les informations de la randonee associée à l'activité
-                    const response = await fetchWithAuth(`${API_URL}/events/${activity.id_reference}`);
-                    if (!response.ok) {
-                        throw new Error('Erreur lors du chargement des informations de la randonnée');
+                    const randonee = activity.kind === 'event' ? activity : null;
+                    const eventId = activity.kind === 'event' ? activity.id : activity.id_reference;
+                    let details = randonee;
+                    if (!details) {
+                        const response = await fetchWithAuth(`${API_URL}/events/${eventId}`);
+                        if (!response.ok) {
+                            throw new Error('Erreur lors du chargement des informations de la randonnée');
+                        }
+                        details = await response.json();
                     }
-
-                    const randonee = await response.json();
-                    // Date de la randonnée
-                    const randoneeStart = randonee.date ? new Date(randonee.date) : null;
+                    const randoneeStart = details.date ? new Date(details.date) : null;
                     const randoneeStartFormatted = randoneeStart ? randoneeStart.toLocaleDateString('fr-FR') : 'Non précisée';
-                    // Lieu de la randonnée
-                    const randoneeLieu = randonee.location ? randonee.location : 'Non précisé';
-                    // Km de la randonnée
-                    const randoneeKm = randonee.distance ? randonee.distance : 'Non précisé';
-                    // Durée de la randonnée
-                    const randoneeDuree = randonee.duration ? randonee.duration : 'Non précisé';
-                    // Denivele de la randonnée
-                    const randoneeDenivele = randonee.denivele ? randonee.denivele : 'Non précisé';
-                    // Effort IBP
-                    const randoneeIBP = randonee.effortIPB ? randonee.effortIPB : 'Non précisé';
-                    // Nombre d'inscrits actuel
-                    const reponse2 = await fetchWithAuth(`${API_URL}/activites/${activity.id}/inscrits`);
+                    const kind = activity.kind || 'event';
+                    const itemId = activity.id;
+                    const reponse2 = await fetchWithAuth(`${itemApi(itemId, kind)}/inscrits`);
                     if (!reponse2.ok) {
                         throw new Error('Erreur lors du chargement des informations des participants');
                     }
                     const participants = await reponse2.json();
-                    const reponse3 = await fetchWithAuth(`${API_URL}/activites/${activity.id}/organisateurs`);  
+                    const reponse3 = await fetchWithAuth(`${itemApi(itemId, kind)}/organisateurs`);
                     if (!reponse3.ok) {
                         throw new Error('Erreur lors du chargement des informations des organisateurs');
                     }
                     const organisateurs = await reponse3.json();
 
                     activityCard.innerHTML = `
-                        <h3>${activity.titre}</h3>
-                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
+                        <h3>${details.name || activity.titre}</h3>
+                        <p><strong>Type:</strong> Randonnée</p>
                         <p><strong>Date:</strong> ${randoneeStartFormatted}</p>
-                        <p><strong>Lieu:</strong> ${randoneeLieu}</p>
-                        <p><strong>Km:</strong> ${randoneeKm}<strong> Durée:</strong> ${randoneeDuree}<strong> Denivele:</strong> ${randoneeDenivele}<strong> Effort IBP:</strong> ${randoneeIBP}</p>
+                        <p><strong>Lieu:</strong> ${details.location || 'Non précisé'}</p>
+                        <p><strong>Km:</strong> ${details.distance || 'Non précisé'}<strong> Durée:</strong> ${details.duration || 'Non précisé'}<strong> Denivele:</strong> ${details.denivele || 'Non précisé'}<strong> Effort IBP:</strong> ${details.effortIPB || 'Non précisé'}</p>
                         <p><strong>Inscrits:</strong> ${participants.inscrits}</p>
                         <p><strong>GOBB:</strong> ${organisateurs.organisateurs}</p>
-                        <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
+                        <p class="registration-status" id="registration-status-${kind}-${itemId}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
+                            <button class="view-activity-btn" data-id="${itemId}" data-kind="${kind}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 } else {
@@ -546,38 +543,38 @@
                         <p><strong>Date:</strong> ${formattedDate}</p>
                         <p class="registration-status" id="registration-status-${activity.id}">Vérification de l'inscription...</p>
                         <div class="activity-actions">
-                            <button class="view-activity-btn" data-id="${activity.id}">Voir détails - Inscriptions</button>
+                            <button class="view-activity-btn" data-id="${activity.id}" data-kind="${activity.kind || 'event'}">Voir détails - Inscriptions</button>
                         </div>
                     `;
                 }
                 activitiesList.appendChild(activityCard);
                 
                 // Check registration status for this activity
-                checkActivityRegistrationStatus(activity.id);
+                checkActivityRegistrationStatus(activity.id, activity.kind || 'event');
                 
                 // Add event listener to the view button
                 const viewBtn = activityCard.querySelector('.view-activity-btn');
                 viewBtn.addEventListener('click', () => {
-                    fetchActivityDetails(activity.id);
+                    fetchActivityDetails(activity.id, activity.kind || 'event');
                 });
             }
         }
         
         // Check registration status for an activity in the list view
-        async function checkActivityRegistrationStatus(activityId) {
+        async function checkActivityRegistrationStatus(activityId, kind = 'event') {
             try {
-                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/registration`);
+                const response = await fetchWithAuth(`${itemApi(activityId, kind)}/registration`);
                 
                 if (!response.ok && response.status !== 404) {
                     throw new Error('Erreur lors de la vérification de l\'inscription');
                 }
                 
                 const data = await response.json();
-                updateRegistrationStatus(activityId, data.registered);
+                updateRegistrationStatus(activityId, data.registered, kind);
                 
             } catch (error) {
                 console.error('Check registration status error:', error);
-                const statusEl = document.getElementById(`registration-status-${activityId}`);
+                const statusEl = document.getElementById(`registration-status-${kind}-${activityId}`) || document.getElementById(`registration-status-${activityId}`);
                 if (statusEl) {
                     statusEl.textContent = 'Statut d\'inscription indisponible';
                     statusEl.style.color = '#777';
@@ -586,8 +583,8 @@
         }
         
         // Update the registration status indicator
-        function updateRegistrationStatus(activityId, isRegistered) {
-            const statusEl = document.getElementById(`registration-status-${activityId}`);
+        function updateRegistrationStatus(activityId, isRegistered, kind = currentKind) {
+            const statusEl = document.getElementById(`registration-status-${kind}-${activityId}`) || document.getElementById(`registration-status-${activityId}`);
             
             if (statusEl) {
                 if (isRegistered) {
@@ -601,61 +598,48 @@
         }
         
         // Fetch activity details
-        async function fetchActivityDetails(activityId) {
+        async function fetchActivityDetails(activityId, kind = 'event') {
             try {
                 currentActivityId = activityId;
+                currentKind = kind;
                 
-                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}`);
+                const response = await fetchWithAuth(itemApi(activityId, kind));
                 
                 if (!response.ok) {
-                    throw new Error('Erreur lors du chargement des détails de l\'activité');
+                    throw new Error('Erreur lors du chargement des détails');
                 }
                 
                 const activity = await response.json();
                 
                 // Display activity details
                 const detailsContent = document.getElementById('activity-details-content');
-                const activityDate = activity.date_activation ? new Date(activity.date_activation) : null;
-                const formattedDate = activityDate ? activityDate.toLocaleDateString('fr-FR') : 'Non précisée';
-                if (activity.type === 'Randonnée') {
-                    // Récupérer les informations de la randonnée associée à l'activité
-                    const response = await fetchWithAuth(`${API_URL}/events/${activity.id_reference}`);
-                    if (!response.ok) {
-                        throw new Error('Erreur lors du chargement des informations de la randonnée');
-                    }
-
-                    const randonee = await response.json();
+                if (kind === 'event' || activity.type === 'Randonnée') {
+                    const randonee = kind === 'event' ? activity : (await (await fetchWithAuth(`${API_URL}/events/${activity.id_reference}`)).json());
+                    const eventDate = randonee.date ? new Date(randonee.date).toLocaleDateString('fr-FR') : 'Non précisée';
                     detailsContent.innerHTML = `
                         <h3>${randonee.name}</h3>
-                    <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
-                    <p><strong>Date:</strong> ${formattedDate}</p>
-                    <p><strong>Lieu:</strong> ${randonee.location}</p>
-                    <p><strong>Km:</strong> ${randonee.distance}</p>
-                    <p><strong>Durée:</strong> ${randonee.duration}</p>
-                    <p><strong>Denivele:</strong> ${randonee.denivele}</p>
-                    <p><strong>Effort IBP:</strong> ${randonee.effortIPB}</p>
+                    <p><strong>Type:</strong> Randonnée</p>
+                    <p><strong>Date:</strong> ${eventDate}</p>
+                    <p><strong>Lieu:</strong> ${randonee.location || '-'}</p>
+                    <p><strong>Km:</strong> ${randonee.distance || '-'}</p>
+                    <p><strong>Durée:</strong> ${randonee.duration || '-'}</p>
+                    <p><strong>Denivele:</strong> ${randonee.denivele || '-'}</p>
+                    <p><strong>Effort IBP:</strong> ${randonee.effortIPB || '-'}</p>
                     <p><strong>Description:</strong> ${randonee.description || 'Aucune description'}</p>
                     `;
-                } else if (activity.type === 'Séjour') {
-                    // Récupérer les informations du séjour associé à l'activité
-                    const response = await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`);
-                    if (!response.ok) {
-                        throw new Error('Erreur lors du chargement des informations du séjour');
-                    }
-
-                    const sejour = await response.json();
+                } else if (kind === 'sejour' || activity.type === 'Séjour') {
+                    const sejour = kind === 'sejour' ? activity : (await (await fetchWithAuth(`${API_URL}/sejours/${activity.id_reference}`)).json());
+                    const start = sejour.dateDebut ? new Date(sejour.dateDebut).toLocaleDateString('fr-FR') : 'Non précisée';
+                    const end = sejour.dateFin ? new Date(sejour.dateFin).toLocaleDateString('fr-FR') : 'Non précisée';
                     detailsContent.innerHTML = `
-                        <h3>${sejour.title}</h3>
-                        <p><strong>Type:</strong> ${activity.type || 'Non spécifié'}</p>
-                        <p><strong>Date de début:</strong> ${sejour.dateDebut}</p>
-                        <p><strong>Date de fin:</strong> ${sejour.dateFin}</p>
-                        <p><strong>Lieu:</strong> ${sejour.lieu}</p>
-                        <p><strong>Commentaire:</strong> ${activity.commentaire || 'Aucune description'}</p>
+                        <h3>${sejour.titre}</h3>
+                        <p><strong>Type:</strong> Séjour</p>
+                        <p><strong>Date de début:</strong> ${start}</p>
+                        <p><strong>Date de fin:</strong> ${end}</p>
+                        <p><strong>Lieu:</strong> ${sejour.lieu || '-'}</p>
+                        <p><strong>Commentaire:</strong> ${sejour.commentaire || activity.commentaire || 'Aucune description'}</p>
                     `;
                 }
-                
-                // Check if user is registered
-                checkActivityRegistration(activityId);
                 
                 // Récupérer les membres de la famille pour l'inscription groupée
                 await fetchFamilyMembers();
@@ -668,32 +652,6 @@
             } catch (error) {
                 console.error('Fetch activity details error:', error);
                 alert(`Erreur: ${error.message}`);
-            }
-        }
-        
-        // Check if user is registered for the activity
-        async function checkActivityRegistration(activityId) {
-            try {
-                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/registration`);
-                
-                if (!response.ok && response.status !== 404) {
-                    throw new Error('Erreur lors de la vérification de l\'inscription');
-                }
-                
-                const data = await response.json();
-                
-                if (data.registered) {
-                    // User is registered
-                    unregisterActivityBtn.classList.remove('hidden');
-                } else {
-                    // User is not registered
-                    unregisterActivityBtn.classList.add('hidden');
-                }
-                
-            } catch (error) {
-                console.error('Check registration error:', error);
-                // Default to showing register button
-                unregisterActivityBtn.classList.add('hidden');
             }
         }
         
@@ -725,16 +683,9 @@
                 
                 // D'abord l'utilisateur actuel
                 try {
-                    const userRegistrationResponse = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/registration?userId=${userData.id}`);
+                    const userRegistrationResponse = await fetchWithAuth(`${itemApi(currentActivityId)}/registration?userId=${userData.id}`);
                     const userRegistrationData = await userRegistrationResponse.json();
                     registrationStatuses[userData.id] = userRegistrationData.registered || false;
-                    
-                    // Si l'utilisateur actuel est inscrit, afficher le bouton de désinscription
-                    if (registrationStatuses[userData.id]) {
-                        unregisterActivityBtn.classList.remove('hidden');
-                    } else {
-                        unregisterActivityBtn.classList.add('hidden');
-                    }
                 } catch (error) {
                     console.error('Erreur lors de la vérification de l\'inscription de l\'utilisateur actuel:', error);
                     registrationStatuses[userData.id] = false;
@@ -745,7 +696,7 @@
                     if (member.id === userData.id) continue;
                     
                     try {
-                        const memberRegistrationResponse = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/registration?userId=${member.id}`);
+                        const memberRegistrationResponse = await fetchWithAuth(`${itemApi(currentActivityId)}/registration?userId=${member.id}`);
                         const memberRegistrationData = await memberRegistrationResponse.json();
                         registrationStatuses[member.id] = memberRegistrationData.registered || false;
                     } catch (error) {
@@ -838,7 +789,7 @@
                 buttonElement.disabled = true;
                 buttonElement.textContent = "...";
                 
-                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/register`, {
+                const response = await fetchWithAuth(`${itemApi(activityId)}/register`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -869,11 +820,6 @@
                 const messageEl = document.getElementById('activity-action-message');
                 messageEl.textContent = 'Inscription réussie !';
                 messageEl.className = 'success';
-                
-                // Si c'est l'utilisateur principal, afficher le bouton de désinscription global
-                if (userId === userData.id) {
-                    unregisterActivityBtn.classList.remove('hidden');
-                }
                 
                 // Refresh activities list après un court délai
                 setTimeout(() => {
@@ -910,7 +856,7 @@
                 buttonElement.disabled = true;
                 buttonElement.textContent = "...";
                 
-                const response = await fetchWithAuth(`${API_URL}/activites/${activityId}/unregister`, {
+                const response = await fetchWithAuth(`${itemApi(activityId)}/unregister`, {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json'
@@ -942,11 +888,6 @@
                 messageEl.textContent = 'Désinscription réussie !';
                 messageEl.className = 'success';
                 
-                // Si c'est l'utilisateur principal, cacher le bouton de désinscription global
-                if (userId === userData.id) {
-                    unregisterActivityBtn.classList.add('hidden');
-                }
-                
                 // Refresh activities list après un court délai
                 setTimeout(() => {
                     fetchActivities();
@@ -976,45 +917,12 @@
             }
         }
         
-        // Unregister from an activity (bouton général - conservé pour compatibilité)
-        unregisterActivityBtn.addEventListener('click', async () => {
-            if (!currentActivityId) return;
-            
-            try {
-                const messageEl = document.getElementById('activity-action-message');
-                
-                const response = await fetchWithAuth(`${API_URL}/activites/${currentActivityId}/unregister`, {
-                    method: 'POST'
-                });
-                
-                const data = await response.json();
-                
-                if (!response.ok) {
-                    throw new Error(data.message || 'Erreur lors de la désinscription');
-                }
-                
-                messageEl.textContent = 'Désinscription réussie !';
-                messageEl.className = 'success';
-                
-                // Rafraîchir la liste des membres pour mettre à jour tous les statuts
-                fetchFamilyMembers();
-                
-                // Refresh activities list
-                fetchActivities();
-                
-            } catch (error) {
-                console.error('Unregister error:', error);
-                const messageEl = document.getElementById('activity-action-message');
-                messageEl.textContent = error.message;
-                messageEl.className = 'error';
-            }
-        });
-        
         // Back to list button
         backToListBtn.addEventListener('click', () => {
             activitiesList.classList.remove('hidden');
             activityDetails.classList.add('hidden');
             currentActivityId = null;
+            currentKind = 'event';
         });
         
         // Check admin status

@@ -11,9 +11,9 @@ const eventService = {
                   date, duration, difficulty, createdBy,
                   effortIPB, technicite, risques, 
                   altitudeMin, altitudeMax, denivele, visiorando,
-                  distance
+                  distance, animateur, actif, dateActivation
                   )
-                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
+                  VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`;
                   
       db.run(sql, [
         eventData.name,
@@ -31,7 +31,10 @@ const eventService = {
         eventData.altitudeMax,
         eventData.denivele,
         eventData.visiorando,
-        eventData.distance
+        eventData.distance,
+        eventData.animateur || null,
+        eventData.actif ? 1 : 0,
+        eventData.dateActivation || null
       ], function(err) {
         if (err) return reject(err);
         
@@ -63,7 +66,7 @@ const eventService = {
           SELECT p.status, u.id, u.firstName, u.lastName, u.profilePicture, p.status
           FROM participants p
           JOIN users u ON p.userId = u.id
-          WHERE p.eventId = ?
+          WHERE p.eventId = ? AND COALESCE(p.itemType, 'event') = 'event'
         `;
         
         db.all(participantsSql, [eventId], (err, participants) => {
@@ -82,9 +85,11 @@ const eventService = {
       let sql = `SELECT e.*, 
                 u.firstName as creatorFirstName, 
                 u.lastName as creatorLastName,
-                (SELECT COUNT(*) FROM participants WHERE eventId = e.id) as participantCount
+                TRIM(an.firstName || ' ' || an.lastName) as animateurName,
+                (SELECT COUNT(*) FROM participants WHERE eventId = e.id AND status = 'registered' AND COALESCE(itemType, 'event') = 'event') as participantCount
                 FROM events e
                 LEFT JOIN users u ON e.createdBy = u.id
+                LEFT JOIN users an ON e.animateur = an.id
                 WHERE 1=1`;
                 
       const params = [];
@@ -105,6 +110,10 @@ const eventService = {
         sql += ` AND e.difficulty = ?`;
         params.push(filters.difficulty);
       }
+
+      if (filters.published) {
+        sql += ` AND COALESCE(e.actif, 0) = 1 AND (e.dateActivation IS NULL OR date(e.dateActivation) <= date('now'))`;
+      }
       
       // Add sorting
       sql += ` ORDER BY e.date DESC`;
@@ -124,7 +133,7 @@ const eventService = {
         
         // Check if already registered
         db.get(
-          'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
+          "SELECT * FROM participants WHERE eventId = ? AND userId = ? AND COALESCE(itemType, 'event') = 'event'",
           [eventId, userId],
           async (err, participant) => {
             if (err) {
@@ -139,7 +148,7 @@ const eventService = {
             
             // Register participant
             db.run(
-              'INSERT INTO participants (eventId, userId, status) VALUES (?, ?, ?)',
+              "INSERT INTO participants (eventId, userId, status, itemType) VALUES (?, ?, ?, 'event')",
               [eventId, userId, 'registered'],
               async function(err) {
                 if (err) {
@@ -205,7 +214,7 @@ const eventService = {
       try {
         // Check if participation exists (without status constraint)
         db.get(
-          'SELECT * FROM participants WHERE eventId = ? AND userId = ?',
+          "SELECT * FROM participants WHERE eventId = ? AND userId = ? AND COALESCE(itemType, 'event') = 'event'",
           [eventId, userId],
           async (err, participant) => {
             if (err) {
@@ -224,7 +233,7 @@ const eventService = {
             
             // Cancel participation
             db.run(
-              'UPDATE participants SET status = ? WHERE eventId = ? AND userId = ?',
+              "UPDATE participants SET status = ? WHERE eventId = ? AND userId = ? AND COALESCE(itemType, 'event') = 'event'",
               ['canceled', eventId, userId],
               async function(err) {
                 if (err) {
@@ -273,7 +282,7 @@ const eventService = {
         SELECT p.id as participationId, u.id as userId, u.email, u.firstName, u.lastName
         FROM participants p
         JOIN users u ON p.userId = u.id
-        WHERE p.eventId = ? AND p.status = 'registered'
+        WHERE p.eventId = ? AND p.status = 'registered' AND COALESCE(p.itemType, 'event') = 'event'
       `;
       
       return new Promise((resolve, reject) => {
