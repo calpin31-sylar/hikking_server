@@ -64,9 +64,20 @@
         overlay.innerHTML = `
             <div class="mdt-dialog" role="dialog" aria-label="Choisir une date">
                 <div class="mdt-header">
-                    <div class="mdt-year"></div>
-                    <div class="mdt-headline"></div>
+                    <div class="mdt-header-date">
+                        <div class="mdt-year"></div>
+                        <div class="mdt-headline"></div>
+                    </div>
+                    ${mode === 'datetime' ? `
+                    <div class="mdt-header-time">
+                        <button type="button" class="mdt-time-seg" data-mdt="seg-hours">--</button><span class="mdt-time-sep">:</span><button type="button" class="mdt-time-seg" data-mdt="seg-minutes">--</button>
+                    </div>` : ''}
                 </div>
+                ${mode === 'datetime' ? `
+                <div class="mdt-tabs">
+                    <button type="button" class="mdt-tab is-active" data-mdt="tab-calendar" aria-label="Calendrier"><i class="fa-regular fa-calendar-days"></i></button>
+                    <button type="button" class="mdt-tab" data-mdt="tab-clock" aria-label="Horloge"><i class="fa-regular fa-clock"></i></button>
+                </div>` : ''}
                 <div class="mdt-body">
                     <div class="mdt-panel mdt-calendar-panel">
                         <div class="mdt-month-nav">
@@ -78,10 +89,6 @@
                         <div class="mdt-days"></div>
                     </div>
                     <div class="mdt-panel mdt-clock-panel" hidden>
-                        <div class="mdt-clock-switch">
-                            <button type="button" class="mdt-clock-tab is-active" data-mdt="hours">Heures</button>
-                            <button type="button" class="mdt-clock-tab" data-mdt="minutes">Minutes</button>
-                        </div>
                         <div class="mdt-clock">
                             <div class="mdt-clock-hand"></div>
                             <div class="mdt-clock-center"></div>
@@ -107,8 +114,10 @@
         const clockPanel = overlay.querySelector('.mdt-clock-panel');
         const clockNumbers = overlay.querySelector('.mdt-clock-numbers');
         const clockHand = overlay.querySelector('.mdt-clock-hand');
-        const hourTab = overlay.querySelector('[data-mdt="hours"]');
-        const minuteTab = overlay.querySelector('[data-mdt="minutes"]');
+        const segHours = overlay.querySelector('[data-mdt="seg-hours"]');
+        const segMinutes = overlay.querySelector('[data-mdt="seg-minutes"]');
+        const tabCalendar = overlay.querySelector('[data-mdt="tab-calendar"]');
+        const tabClock = overlay.querySelector('[data-mdt="tab-clock"]');
 
         let viewMonth = startOfMonth(new Date());
         let selected = new Date();
@@ -117,16 +126,24 @@
         function setStep(step) {
             calendarPanel.hidden = step !== 'date';
             clockPanel.hidden = step !== 'time';
+            if (tabCalendar) {
+                tabCalendar.classList.toggle('is-active', step === 'date');
+                tabClock.classList.toggle('is-active', step === 'time');
+            }
+            updateHeader();
         }
 
         function updateHeader() {
             yearEl.textContent = selected.getFullYear();
             const weekday = selected.toLocaleDateString('fr-FR', { weekday: 'short' });
-            let headline = `${weekday} ${selected.getDate()} ${MONTHS[selected.getMonth()]}`;
-            if (mode === 'datetime') {
-                headline += `  ·  ${pad(selected.getHours())}:${pad(selected.getMinutes())}`;
+            headlineEl.textContent = `${weekday} ${selected.getDate()} ${MONTHS[selected.getMonth()]}`;
+            if (segHours) {
+                segHours.textContent = pad(selected.getHours());
+                segMinutes.textContent = pad(selected.getMinutes());
+                const onClock = !clockPanel.hidden;
+                segHours.classList.toggle('is-active', onClock && clockMode === 'hours');
+                segMinutes.classList.toggle('is-active', onClock && clockMode === 'minutes');
             }
-            headlineEl.textContent = headline;
         }
 
         function renderCalendar() {
@@ -178,8 +195,7 @@
         }
 
         function renderClock() {
-            hourTab.classList.toggle('is-active', clockMode === 'hours');
-            minuteTab.classList.toggle('is-active', clockMode === 'minutes');
+            updateHeader();
             clockNumbers.innerHTML = '';
 
             if (clockMode === 'hours') {
@@ -260,14 +276,26 @@
                 close();
             });
         }
-        hourTab.addEventListener('click', () => {
-            clockMode = 'hours';
-            renderClock();
-        });
-        minuteTab.addEventListener('click', () => {
-            clockMode = 'minutes';
-            renderClock();
-        });
+        if (tabCalendar) {
+            tabCalendar.addEventListener('click', () => {
+                setStep('date');
+                renderCalendar();
+            });
+            tabClock.addEventListener('click', () => {
+                setStep('time');
+                renderClock();
+            });
+            segHours.addEventListener('click', () => {
+                clockMode = 'hours';
+                setStep('time');
+                renderClock();
+            });
+            segMinutes.addEventListener('click', () => {
+                clockMode = 'minutes';
+                setStep('time');
+                renderClock();
+            });
+        }
         overlay.addEventListener('click', (event) => {
             if (event.target === overlay) close();
         });
