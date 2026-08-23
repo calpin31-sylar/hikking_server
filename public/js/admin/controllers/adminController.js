@@ -110,11 +110,16 @@ class AdminController {
         document.getElementById('edit-event-form').addEventListener('submit', async (event) => {
             event.preventDefault();
             const eventId = document.getElementById('edit-event-id').value;
+            const isoEditDate = this.parseFrenchDateTime(document.getElementById('edit-event-date').value);
+            if (!isoEditDate) {
+                document.getElementById('edit-event-message').innerHTML = '<div class="error-message">Date invalide. Format attendu : jj/mm/aaaa hh:mm (24h).</div>';
+                return;
+            }
             const eventData = {
                 name: document.getElementById('edit-event-name').value,
                 location: document.getElementById('edit-event-location').value,
                 startPoint: document.getElementById('edit-event-startPoint').value,
-                date: document.getElementById('edit-event-date').value,
+                date: isoEditDate,
                 duration: document.getElementById('edit-event-duration').value,
                 difficulty: document.getElementById('edit-event-difficulty').value,
                 description: document.getElementById('edit-event-description').value,
@@ -140,15 +145,10 @@ class AdminController {
             }
         });
         
-        // Sélecteur de date/heure (calendrier + heure 24h, format jj/mm/aaaa hh:mm)
+        // Sélecteur Material : calendrier français puis horloge analogique 24h
         const eventDateInput = document.getElementById('event-date');
-        flatpickr(eventDateInput, {
-            enableTime: true,
-            time_24hr: true,
-            dateFormat: 'd/m/Y H:i',
-            allowInput: true,
-            locale: 'fr'
-        });
+        attachMaterialDateTimePicker(eventDateInput);
+        attachMaterialDateTimePicker(document.getElementById('edit-event-date'));
 
         // Create event form submission
         document.getElementById('create-event-form').addEventListener('submit', async (event) => {
@@ -499,11 +499,8 @@ class AdminController {
             document.getElementById('edit-event-location').value = event.location || '';
             document.getElementById('edit-event-startPoint').value = event.startPoint || '';
             
-            // Format date for datetime-local input
             if (event.date) {
-                const dateObj = new Date(event.date);
-                const formattedDate = dateObj.toISOString().slice(0, 16);
-                document.getElementById('edit-event-date').value = formattedDate;
+                document.getElementById('edit-event-date').value = formatFrenchDateTime(new Date(event.date));
             }
             
             document.getElementById('edit-event-duration').value = event.duration || '';

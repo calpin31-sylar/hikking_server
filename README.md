@@ -1,318 +1,373 @@
-# Hiking Server API
+# Hiking Server — Serveur de gestion de randonnées
 
-Une API RESTful pour gérer des événements de randonnée, des profils utilisateurs et les participations aux événements.
+Un site web pour organiser des randonnées : les membres s'inscrivent, consultent les sorties prévues, et s'y inscrivent. Les administrateurs créent les randonnées, les séjours et gèrent les utilisateurs.
 
-## Dernières mises à jour
+---
 
-### Version 1.2.0 (23/05/2024)
-- **Ajout du rôle Organisateur** : Un nouveau champ booléen "organizer" a été ajouté à la table des utilisateurs pour identifier les utilisateurs autorisés à créer des événements.
-- **Interface de gestion des organisateurs** : Un toggle switch a été ajouté dans l'interface d'administration pour activer/désactiver facilement le statut d'organisateur.
-- **Badge Organisateur** : Les utilisateurs ayant le statut d'organisateur voient un badge "Organisateur" affiché à côté de leur nom dans l'interface.
+## 1. C'est quoi, concrètement ?
 
-### Version 1.1.0 (22/05/2024)
-- **Correction du formulaire de changement de mot de passe dans l'interface d'administration** : Résolution d'un problème où la requête POST n'était pas envoyée lors du clic sur le bouton Enregistrer.
-- **Amélioration de l'authentification admin** : Les informations administrateur sont maintenant incluses dans le token JWT pour une meilleure sécurité.
-- **Ajout de logs détaillés** : Des logs plus complets pour faciliter le débogage des problèmes d'authentification.
-- **Optimisation des requêtes asynchrones** : Transformation des callbacks en promesses pour une meilleure gestion des erreurs.
+- Un **serveur Node.js** (Express) qui fournit une API et sert les pages web.
+- Une **base de données SQLite** : un simple fichier (`data/hiking.db`), pas de serveur de base de données à installer.
+- Deux interfaces web :
+  - **Site membre** : `http://localhost:18000` (liste des randos, inscription…)
+  - **Administration** : `http://localhost:18000/admin` (créer des randos, gérer les utilisateurs, la base…)
 
-## Installation et Configuration
+---
 
-### Prérequis
-- Node.js (v14.x ou supérieur)
-- npm (v6.x ou supérieur)
+## 2. Démarrage rapide (sur ce PC)
 
-### Installation
+> Prérequis : Node.js v14 ou plus récent ([nodejs.org](https://nodejs.org)).
 
-1. Clonez le dépôt :
-   ```
-   git clone https://github.com/votre-utilisateur/hiking-server.git
-   cd hiking-server
-   ```
+```bash
+# 1. Récupérer le projet
+git clone https://github.com/calpin31-sylar/hikking_server.git
+cd hikking_server
 
-2. Installez les dépendances :
-   ```
-   npm install
-   ```
+# 2. Installer les dépendances
+npm install
 
-3. Configurez les variables d'environnement en créant ou modifiant le fichier `.env` (sur windows faire un encodage du fichier en UTF-8):
-   ```
-   PORT=3000
-   JWT_SECRET=votre_clé_secrète_ici
-   EMAIL_USER=votre_email@gmail.com
-   EMAIL_PASS=votre_mot_de_passe_application
-   EMAIL_HOST=smtp.gmail.com
-   EMAIL_PORT=587
-   ```
+# 3. Créer le fichier .env (voir section 4)
 
-4. Démarrez le serveur :
-   ```
-   npm run dev   # Mode développement avec rechargement auto
-   ```
-   ou 
-   ```
-   npm start     # Mode production
-   ```
+# 4. Lancer le serveur
+npm run dev
+```
 
-5. Accédez à l'application dans votre navigateur :
-   - Interface utilisateur : `http://localhost:3000`
-   - Interface d'administration : `http://localhost:3000/admin`
+Puis ouvrir `http://localhost:18000` dans le navigateur. C'est tout.
 
-## Structure de la base de données
+---
 
-L'application utilise SQLite avec la structure suivante :
+## 3. Les commandes utiles
 
-### Table `users`
-| Champ | Type | Description |
-|-------|------|-------------|
-| id | INTEGER | Clé primaire auto-incrémentée |
-| email | TEXT | Email unique de l'utilisateur |
-| password | TEXT | Mot de passe hashé |
-| firstName | TEXT | Prénom |
-| lastName | TEXT | Nom de famille |
-| profilePicture | TEXT | Chemin de l'image de profil |
-| verificationCode | TEXT | Code pour la vérification de l'email |
-| isVerified | BOOLEAN | Statut de vérification (0/1) |
-| admin | BOOLEAN | Droits administrateur (0/1) |
-| superAdmin | BOOLEAN | Droits super administrateur (0/1) |
-| organizer | BOOLEAN | Droits d'organisateur (0/1) |
+| Commande | À quoi ça sert |
+|----------|----------------|
+| `npm run dev` | Lance le serveur en mode développement (redémarre tout seul quand on modifie un fichier) |
+| `npm start` | Lance le serveur en mode production |
+| `npm run migrate` | Met à jour la structure de la base de données (ajoute les colonnes/tables manquantes, sans effacer les données) |
+| `npm run backup` | Crée une sauvegarde de la base de données |
+
+---
+
+## 4. Le fichier `.env` (configuration)
+
+Fichier à créer à la racine du projet. **Important sous Windows : l'enregistrer en UTF-8.**
+
+```env
+PORT=18000
+JWT_SECRET=une_longue_phrase_secrete_au_hasard
+
+# Pour l'envoi d'emails (vérification de compte, notifications) :
+EMAIL_USER=votre_email@gmail.com
+EMAIL_PASS=votre_mot_de_passe_application_google
+EMAIL_HOST=smtp.gmail.com
+EMAIL_PORT=587
+```
+
+| Variable | Rôle |
+|----------|------|
+| `PORT` | Port du serveur web (18000 chez nous) |
+| `JWT_SECRET` | Clé secrète pour signer les jetons de connexion. Ne jamais la partager |
+| `EMAIL_*` | Identifiants pour envoyer des emails. **Si absents, le site fonctionne mais aucun email ne part** (et une erreur SMTP s'affiche au démarrage — c'est normal) |
+
+---
+
+## 5. Où sont les fichiers ?
+
+```
+hikking_server/
+├── src/                  ← Le code du serveur (backend)
+│   ├── server.js         ← Point d'entrée : démarre le serveur
+│   ├── db.js             ← Connexion à la base SQLite
+│   ├── routes/           ← Les routes de l'API (voir section 7)
+│   ├── services/         ← Logique métier (emails, événements, utilisateurs)
+│   ├── middleware/       ← Contrôles d'accès (connexion, droits admin)
+│   ├── migrations/       ← Mises à jour de la structure de la base
+│   └── scripts/          ← Outils (sauvegarde…)
+├── public/               ← Les pages web (frontend)
+│   ├── index.html        ← Page d'accueil / connexion
+│   ├── users.html        ← Site membre
+│   ├── admin-db.html     ← Interface d'administration
+│   ├── css/admin.css     ← Style de l'admin
+│   └── js/admin/         ← Code JavaScript de l'admin (modèle / vue / contrôleur)
+├── data/
+│   └── hiking.db         ← LA BASE DE DONNÉES (à ne jamais supprimer !)
+├── uploads/              ← Photos de profil et documents envoyés
+└── .env                  ← Configuration (à créer, jamais dans git)
+```
+
+---
+
+## 6. La base de données
+
+### Schéma (qui est relié à quoi)
+
+```mermaid
+erDiagram
+    users ||--o{ events : "crée"
+    users ||--o{ participants : "s'inscrit"
+    events ||--o{ participants : "a des inscrits"
+    users ||--o{ sejour : "crée"
+    users ||--o{ activite : "crée"
+    activite }o--|| events : "peut référencer"
+    activite }o--|| sejour : "peut référencer"
+
+    users {
+        int id PK
+        text email UK
+        text password "hashé"
+        text firstName
+        text lastName
+        bool admin
+        bool superAdmin
+        bool organizer
+    }
+    events {
+        int id PK
+        text name
+        text location
+        datetime date
+        text difficulty
+        int createdBy FK
+    }
+    participants {
+        int id PK
+        int userId FK
+        int eventId FK
+        text status
+    }
+    sejour {
+        int id PK
+        text titre
+        date dateDebut
+        date dateFin
+        blob document
+    }
+    activite {
+        int id PK
+        text titre
+        text type
+        int id_reference
+        bool actif
+    }
+```
+
+### Détail des tables
+
+**`users` — les comptes**
+
+| Colonne | Type | Explication |
+|---------|------|-------------|
+| id | INTEGER | Numéro unique du compte |
+| email | TEXT | Email (unique, sert d'identifiant) |
+| password | TEXT | Mot de passe chiffré (jamais en clair) |
+| firstName / lastName | TEXT | Prénom / Nom |
+| profilePicture | TEXT | Chemin de la photo de profil |
+| verificationCode | TEXT | Code envoyé par email à l'inscription |
+| isVerified | BOOLEAN | 1 = email vérifié |
+| admin | BOOLEAN | 1 = administrateur |
+| superAdmin | BOOLEAN | 1 = super administrateur |
+| organizer | BOOLEAN | 1 = peut créer des randonnées |
 | createdAt | DATETIME | Date de création du compte |
 
-### Table `events`
-| Champ | Type | Description |
-|-------|------|-------------|
-| id | INTEGER | Clé primaire auto-incrémentée |
-| name | TEXT | Nom de l'événement |
-| description | TEXT | Description détaillée |
-| location | TEXT | Lieu de l'événement |
-| startPoint | TEXT | Point de départ précis |
-| date | DATETIME | Date et heure de l'événement |
-| duration | INTEGER | Durée en minutes |
-| difficulty | TEXT | Niveau de difficulté |
-| createdBy | INTEGER | ID de l'utilisateur créateur |
-| createdAt | DATETIME | Date de création de l'événement |
+**`events` — les randonnées**
 
-### Table `participants`
-| Champ | Type | Description |
-|-------|------|-------------|
-| id | INTEGER | Clé primaire auto-incrémentée |
-| userId | INTEGER | ID de l'utilisateur participant |
-| eventId | INTEGER | ID de l'événement |
-| status | TEXT | Statut : 'registered', 'canceled', 'attended' |
+| Colonne | Type | Explication |
+|---------|------|-------------|
+| id | INTEGER | Numéro unique de la rando |
+| name | TEXT | Titre de la randonnée |
+| description | TEXT | Description libre |
+| location | TEXT | Lieu |
+| startPoint | TEXT | Point de rendez-vous |
+| date | DATETIME | Date et heure de départ |
+| duration | INTEGER | Durée en heures |
+| difficulty | TEXT | `facile`, `moyenne` ou `difficile` |
+| effortIPB | INTEGER | Cotation effort (1 à 200) |
+| technicite | INTEGER | Technicité (1 à 5) |
+| risques | INTEGER | Risques (1 à 5) |
+| altitudeMin / altitudeMax | INTEGER | Altitudes en mètres |
+| denivele | INTEGER | Dénivelé en mètres |
+| distance | REAL | Distance en km |
+| visiorando | INTEGER | Référence Visiorando |
+| createdBy | INTEGER | id de l'utilisateur créateur |
+| createdAt | DATETIME | Date de création de la fiche |
+
+**`participants` — qui est inscrit à quoi**
+
+| Colonne | Type | Explication |
+|---------|------|-------------|
+| id | INTEGER | Numéro unique |
+| userId | INTEGER | id de l'utilisateur |
+| eventId | INTEGER | id de la randonnée |
+| status | TEXT | `registered` (inscrit), `attended` (a participé), `canceled` (annulé) |
 | registeredAt | DATETIME | Date d'inscription |
 
-## Endpoints API
+**`sejour` — les séjours de plusieurs jours**
 
-### Authentification
+| Colonne | Type | Explication |
+|---------|------|-------------|
+| id | INTEGER | Numéro unique |
+| titre | TEXT | Nom du séjour |
+| lieu | TEXT | Lieu |
+| nbjour | REAL | Nombre de jours |
+| dateDebut / dateFin | DATE | Dates du séjour |
+| commentaire | TEXT | Notes libres |
+| document | BLOB | Document joint (PDF…) |
+| createdBy | INTEGER | id du créateur |
 
-- **POST /api/auth/register** : Inscription d'un nouvel utilisateur
-  ```json
-  {
-    "email": "utilisateur@exemple.com",
-    "password": "mot_de_passe",
-    "firstName": "Prénom",
-    "lastName": "Nom"
-  }
-  ```
-  Réponse : `201 Created` avec informations utilisateur et token JWT
+**`activite` — le tableau d'affichage (regroupe randos et séjours)**
 
-- **POST /api/auth/verify** : Vérification d'email avec code
-  ```json
-  {
-    "email": "utilisateur@exemple.com",
-    "code": "code_reçu_par_email"
-  }
-  ```
-  Réponse : `200 OK` avec token JWT si la vérification réussit
+| Colonne | Type | Explication |
+|---------|------|-------------|
+| id | INTEGER | Numéro unique |
+| titre | TEXT | Titre affiché |
+| type | TEXT | `Randonnée`, `Evenement` ou `Séjour` |
+| id_reference | INTEGER | id de la rando ou du séjour référencé |
+| actif | BOOLEAN | 1 = visible sur le site |
+| date_activation | DATE | Date de mise en ligne |
+| commentaire | TEXT | Notes libres |
+| createdBy | INTEGER | id du créateur |
 
-- **POST /api/auth/login** : Connexion
-  ```json
-  {
-    "email": "utilisateur@exemple.com",
-    "password": "mot_de_passe"
-  }
-  ```
-  Réponse : `200 OK` avec token JWT si la connexion réussit
+---
 
-### Utilisateurs
+## 7. Les routes de l'API
 
-- **GET /api/users/me** : Récupérer le profil de l'utilisateur connecté (authentification requise)
-  
-  Réponse : `200 OK` avec les données du profil
+> **Comment lire :** `GET` = lire des données, `POST` = créer, `PUT` = modifier, `DELETE` = supprimer.
+> 🔑 = il faut être connecté (jeton JWT dans l'en-tête `x-auth-token`). 👮 = il faut être admin.
 
-- **POST /api/users/profile-picture** : Télécharger une image de profil (authentification requise)
-  ```
-  Formulaire multipart avec champ "profilePicture"
-  ```
-  Réponse : `200 OK` avec l'URL de l'image téléchargée
+### Authentification — `/api/auth`
 
-- **GET /api/users/events** : Récupérer les événements de l'utilisateur (authentification requise)
-  
-  Réponse : `200 OK` avec la liste des événements passés et futurs de l'utilisateur
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| POST | `/api/auth/register` | Créer un compte (email, mot de passe, prénom, nom) |
+| POST | `/api/auth/verify` | Valider son email avec le code reçu |
+| POST | `/api/auth/login` | Se connecter → renvoie le jeton JWT |
+| POST | `/api/auth/change-password` | Changer son mot de passe |
+| POST | `/api/auth/test-email` | Envoyer un email de test (débogage) |
 
-### Événements
+Exemple de connexion :
 
-- **POST /api/events** : Créer un nouvel événement (authentification requise)
-  ```json
-  {
-    "name": "Randonnée au Mont Blanc",
-    "description": "Une randonnée magnifique...",
-    "location": "Chamonix, France",
-    "startPoint": "Gare de Chamonix",
-    "date": "2023-07-15T09:00:00.000Z",
-    "duration": 480,
-    "difficulty": "moyenne",
-    "notifyUsers": true
-  }
-  ```
-  Réponse : `201 Created` avec les détails de l'événement créé
-
-- **GET /api/events** : Récupérer tous les événements
-  
-  Paramètres optionnels :
-  - `dateFrom` : Date de début pour filtrer (YYYY-MM-DD)
-  - `dateTo` : Date de fin pour filtrer (YYYY-MM-DD)
-  - `difficulty` : Niveau de difficulté ('facile', 'moyenne', 'difficile')
-  
-  Réponse : `200 OK` avec la liste des événements
-
-- **GET /api/events/:id** : Récupérer un événement spécifique
-  
-  Réponse : `200 OK` avec les détails de l'événement et ses participants
-
-- **POST /api/events/:id/register** : S'inscrire à un événement (authentification requise)
-  
-  Réponse : `200 OK` avec confirmation de l'inscription
-
-- **POST /api/events/:id/cancel** : Annuler sa participation (authentification requise)
-  
-  Réponse : `200 OK` avec confirmation de l'annulation
-
-- **GET /api/events/:id/participants** : Récupérer la liste des participants
-  
-  Réponse : `200 OK` avec la liste des participants et leur statut
-
-### Administration
-
-- **GET /api/admin/db/users** : Récupérer tous les utilisateurs (inclut les mots de passe hashés)
-  
-  Réponse : `200 OK` avec la liste des utilisateurs
-
-- **GET /api/admin/db/events** : Récupérer tous les événements
-  
-  Réponse : `200 OK` avec la liste des événements
-
-- **GET /api/admin/db/participants** : Récupérer toutes les participations
-  
-  Réponse : `200 OK` avec la liste des participations
-
-- **POST /api/admin/db/query** : Exécuter une requête SQL personnalisée
-  ```json
-  {
-    "query": "SELECT * FROM users WHERE email LIKE '%@gmail.com'"
-  }
-  ```
-  Réponse : `200 OK` avec les résultats de la requête
-
-- **GET /api/admin/db/test-connection** : Tester la connexion à la base de données
-  
-  Réponse : `200 OK` avec statut de la connexion
-
-- **GET /api/admin/db/integrity** : Vérifier l'intégrité de la base de données
-  
-  Réponse : `200 OK` avec résultats de l'integrity check
-
-- **GET /api/admin/db/errors** : Récupérer les erreurs récentes de la base de données
-  
-  Réponse : `200 OK` avec la liste des erreurs
-
-- **GET /api/admin/db/backup** : Créer une sauvegarde de la base de données
-  
-  Réponse : `200 OK` avec informations sur la sauvegarde créée
-
-- **GET /api/admin/db/backups** : Lister les sauvegardes disponibles
-  
-  Réponse : `200 OK` avec la liste des sauvegardes
-
-- **GET /api/admin/db/restore/:filename** : Restaurer une sauvegarde
-  
-  Réponse : `200 OK` avec confirmation de la restauration
-
-## Interface d'Administration
-
-L'application dispose d'une interface d'administration pour gérer la base de données :
-
-1. Accédez à `http://localhost:3000/admin`
-2. L'interface d'administration vous permet de :
-   - Consulter les tables d'utilisateurs, événements et participants
-   - Exécuter des requêtes SQL personnalisées
-   - Tester la connexion et l'intégrité de la base de données
-   - Créer et restaurer des sauvegardes
-   - Voir les participants pour chaque événement avec leur statut (inscrit ou annulé)
-
-## Configuration SMTP pour l'envoi d'emails
-
-L'application utilise Nodemailer pour envoyer des emails. Voici comment configurer SMTP pour Gmail :
-
-### Configuration pour Gmail
-
-1. Vous devez avoir activé l'authentification à deux facteurs sur votre compte Google.
-
-2. Générer un mot de passe d'application :
-   - Allez sur https://myaccount.google.com/security
-   - Dans la section "Connexion à Google", sélectionnez "Mots de passe des applications"
-   - Sélectionnez "Autre (nom personnalisé)" et entrez "Hiking App"
-   - Cliquez sur "Générer" et copiez le mot de passe de 16 caractères
-
-3. Mettez à jour le fichier `.env` avec vos informations :
-   ```
-   EMAIL_USER=votre_email@gmail.com
-   EMAIL_PASS=votre_mot_de_passe_application
-   EMAIL_HOST=smtp.gmail.com
-   EMAIL_PORT=587
-   ```
-
-### Types d'emails envoyés
-
-L'application envoie des emails pour :
-- Vérification de compte (code de vérification)
-- Confirmation d'inscription à un événement
-- Confirmation d'annulation d'inscription
-- Rappels pour les événements à venir
-
-## Développement
-
-- Démarrage du serveur en mode développement : `npm run dev`
-- Démarrage du serveur en production : `npm start`
-
-## Structure du projet
-
-```
-hiking-server/
-├── data/                  # Dossier contenant la base de données SQLite
-│   ├── hiking.db          # Fichier de base de données
-│   └── backups/           # Sauvegardes de la base de données
-├── public/                # Fichiers statiques accessibles publiquement
-│   ├── index.html         # Interface utilisateur principale
-│   └── admin-db.html      # Interface d'administration
-├── src/                   # Code source du serveur
-│   ├── middleware/        # Middleware Express
-│   ├── routes/            # Définitions des routes API
-│   ├── services/          # Services métier
-│   ├── db.js              # Configuration de la base de données
-│   └── server.js          # Point d'entrée du serveur
-├── uploads/               # Dossier pour les images de profil
-├── .env                   # Variables d'environnement
-├── package.json           # Dépendances et scripts npm
-└── README.md              # Documentation
+```json
+POST /api/auth/login
+{ "email": "moi@exemple.com", "password": "mon_mot_de_passe" }
 ```
 
-## Sécurité
+### Utilisateurs — `/api/users`
 
-- Les mots de passe sont hashés avec bcrypt
-- L'authentification utilise des tokens JWT
-- Les routes protégées nécessitent un token valide
-- Seules les requêtes SELECT sont autorisées en mode admin pour les requêtes personnalisées
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| GET | `/api/users/me` 🔑 | Mon profil |
+| POST | `/api/users/profile-picture` 🔑 | Envoyer ma photo de profil |
+| GET | `/api/users/activities` 🔑 | Mes randos passées et à venir |
 
-## Licence
+### Randonnées — `/api/events`
 
-MIT
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| GET | `/api/events` | Liste des randonnées (filtres : `dateFrom`, `dateTo`, `difficulty`) |
+| GET | `/api/events/:id` | Détail d'une randonnée |
+| POST | `/api/events` 🔑 | Créer une randonnée |
+| PUT | `/api/events/:id` 🔑 | Modifier une randonnée |
+| POST | `/api/events/:id/register` 🔑 | M'inscrire à la randonnée |
+| POST | `/api/events/:id/cancel` 🔑 | Annuler mon inscription |
+| GET | `/api/events/:id/participants` | Liste des inscrits |
+| POST | `/api/events/:id/notify` 🔑 | Envoyer un email aux inscrits |
+
+### Séjours — `/api/sejours`
+
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| GET | `/api/sejours` | Liste des séjours (filtres : `dateDebut`, `dateFin`) |
+| GET | `/api/sejours/:id` | Détail d'un séjour |
+| GET | `/api/sejours/document/:id` | Télécharger le document joint |
+| POST | `/api/sejours` 🔑👮 | Créer un séjour (avec document) |
+| PUT | `/api/sejours/:id` 🔑👮 | Modifier un séjour |
+| DELETE | `/api/sejours/:id` 🔑👮 | Supprimer un séjour |
+
+### Activités — `/api/activites`
+
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| GET | `/api/activites` | Liste des activités (filtres : `type`, `dateDebut`, `actif`) |
+| GET | `/api/activites/:id` | Détail d'une activité |
+| GET | `/api/activites/type/:type` | Activités d'un type donné |
+| GET | `/api/activites/reference/:type/:id` | Activité liée à une rando/séjour |
+| POST | `/api/activites` 🔑👮 | Créer une activité |
+| PUT | `/api/activites/:id` 🔑👮 | Modifier une activité |
+| PATCH | `/api/activites/:id/toggle` 🔑👮 | Activer / désactiver |
+| DELETE | `/api/activites/:id` 🔑👮 | Supprimer |
+| POST | `/api/activites/:id/register` 🔑 | M'inscrire |
+| POST | `/api/activites/:id/unregister` 🔑 | Me désinscrire |
+| GET | `/api/activites/:id/registration` 🔑 | Suis-je inscrit ? |
+| GET | `/api/activites/:id/participants` 🔑 | Liste des participants |
+| GET | `/api/activites/:id/inscrits` 🔑 | Nombre d'inscrits |
+| GET | `/api/activites/:id/organisateurs` 🔑 | Liste des organisateurs |
+
+### Administration — `/api/admin` (réservé aux admins)
+
+| Méthode | Route | Ce que ça fait |
+|---------|-------|----------------|
+| GET | `/api/admin/db/users` | Tous les utilisateurs |
+| GET | `/api/admin/db/events` | Toutes les randonnées |
+| GET | `/api/admin/db/participants` | Toutes les inscriptions |
+| POST | `/api/admin/db/query` | Exécuter une requête SQL libre (prudence !) |
+| GET | `/api/admin/db/test-connection` | Tester la connexion à la base |
+| GET | `/api/admin/db/integrity` | Vérifier l'intégrité de la base |
+| GET | `/api/admin/db/errors` | Erreurs récentes de la base |
+| GET | `/api/admin/db/backup` | Créer une sauvegarde |
+| GET | `/api/admin/db/backups` | Liste des sauvegardes |
+| GET | `/api/admin/db/restore/:filename` | Restaurer une sauvegarde |
+| POST | `/api/admin/user/privileges` | Modifier les droits admin d'un utilisateur |
+| POST | `/api/admin/user/organizer` | Donner / retirer le statut Organisateur |
+
+> ⚠️ Bug connu : le bouton « Envoyer notification » de la page admin ne fait rien
+> (aucun code JavaScript branché dessus, et la route backend `notify-event` a un
+> chemin doublé). Utiliser `POST /api/events/:id/notify` à la place.
+
+---
+
+## 8. Le serveur de production (Raspberry Pi)
+
+Le site public tourne sur un **Raspberry Pi** du réseau local :
+
+| Quoi | Où |
+|------|-----|
+| Site public | http://sylar31.freeboxos.fr:18000 |
+| Admin publique | http://sylar31.freeboxos.fr:18000/admin |
+| Machine | Raspberry Pi — `pi@192.168.1.3` (connexion SSH par clé, sans mot de passe) |
+| Projet sur le Pi | `/home/pi/hikking_server` (branche `v3.1`) |
+| Gestionnaire | `pm2` (processus `hikking-server`, relance automatique au démarrage du Pi) |
+
+### Déployer une nouvelle version
+
+```powershell
+# 1. Depuis le PC : pousser le code sur GitHub
+git push origin v3.1
+
+# 2. Mettre à jour le Pi et redémarrer le serveur
+ssh pi@192.168.1.3 "cd ~/hikking_server && git pull origin v3.1 && npm install --no-audit && pm2 restart hikking-server"
+```
+
+### Consulter les logs du Pi
+
+```powershell
+ssh pi@192.168.1.3 "pm2 logs hikking-server --lines 50 --nostream"
+```
+
+> ⚠️ La base `data/hiking.db` du Pi contient les **vraies données** : ne jamais la remplacer par celle du PC.
+
+---
+
+## 9. Historique des versions
+
+### Version 1.3.0 (23/08/2026)
+- **Sélecteur de date/heure** (calendrier français, format jj/mm/aaaa, 24 h) dans la création de randonnée et le filtre des activités.
+- **Interface admin modernisée** : boutons colorés et cohérents, champs qui ne débordent plus, onglets en pastilles.
+- **Renommage** : « Titre Randonnée » et « Point de Rendez-vous » dans le formulaire de création.
+- **Déploiement sur Raspberry Pi** avec pm2 + accès public via la Freebox.
+- **Migration GitHub** : dépôt hébergé sur `calpin31-sylar/hikking_server`.
+
+### Version 1.2.0 (23/05/2024)
+- Rôle **Organisateur** (champ booléen `organizer` sur les utilisateurs) avec toggle dans l'admin et badge dans l'interface.
+
+### Version 1.1.0 (22/05/2024)
+- Correction du formulaire de changement de mot de passe dans l'admin.
+- Informations admin incluses dans le jeton JWT ; logs détaillés ; requêtes transformées en promesses.

@@ -242,7 +242,7 @@
                 
                 <div style="flex: 1; min-width: 300px;">
                     <label for="event-date">Date et heure:</label>
-                    <input type="text" id="event-date" placeholder="jj/mm/aaaa hh:mm" title="Format attendu : jj/mm/aaaa hh:mm (24h), ex. 25/12/2026 09:30" maxlength="16" autocomplete="off" required><br/>
+                    <input type="text" id="event-date" placeholder="jj/mm/aaaa hh:mm" autocomplete="off" required readonly><br/>
                     
                     <label for="event-duration">Durée (en heures):</label>
                     <input type="number" id="event-duration" placeholder="Durée (en heures)" min="1" required><br/>
@@ -321,7 +321,7 @@
                 
                 <div style="flex: 1; min-width: 300px;">
                     <label for="edit-event-date">Date et heure:</label>
-                    <input type="datetime-local" id="edit-event-date" required><br/>
+                    <input type="text" id="edit-event-date" placeholder="jj/mm/aaaa hh:mm" autocomplete="off" required readonly><br/>
                     
                     <label for="edit-event-duration">Durée (en heures):</label>
                     <input type="number" id="edit-event-duration" placeholder="Durée (en heures)" min="1" required><br/>
@@ -604,6 +604,7 @@
     <script src="https://cdnjs.cloudflare.com/ajax/libs/flatpickr/4.6.13/l10n/fr.min.js"></script>
     
     <!-- Import model, view and controller files -->
+    <script src="js/admin/materialDateTimePicker.js"></script>
     <script src="js/admin/models/adminModel.js"></script>
     <script src="js/admin/views/adminView.js"></script>
     <script src="js/admin/controllers/adminController.js"></script>
