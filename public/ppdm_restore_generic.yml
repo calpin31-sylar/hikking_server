@@ -1,0 +1,240 @@
+---
+# PPDM Generic Application Asset copy selector and restore starter.
+#
+# Tested design target: PPDM Public REST API v2.
+# The PPDM API documentation is release-specific. Keep the endpoint variables
+# and the restore payload below easy to override for the installed PPDM release.
+#
+# Example:
+#   ansible-playbook ppdm_generic_restore.yml
+#
+- name: List and restore a PPDM Generic Application Asset copy
+  hosts: localhost
+  connection: local
+  gather_facts: false
+  vars_files:
+    - ./vars/main.yml
+
+  vars_prompt:
+    - name: client_name
+      prompt: "Exact Generic Application asset/client name"
+      private: false
+
+  vars:
+    ppdm_port: 8443
+    ppdm_validate_certs: false
+    ppdm_page_size: 1000
+
+    # Strip https:// in case vars/main.yml includes it
+    ppdm_clean_fqdn: "{{ ppdm_fqdn | regex_replace('^https://', '') }}"
+    ppdm_api_base: "https://{{ ppdm_clean_fqdn }}:{{ ppdm_port }}/api/v2"
+    ppdm_login_endpoint: "{{ ppdm_api_base }}/login"
+    ppdm_assets_endpoint: "{{ ppdm_api_base }}/assets?page=1&pageSize={{ ppdm_page_size }}"
+    ppdm_copies_endpoint: "{{ ppdm_api_base }}/assets/{{ asset_id }}/copies?page=1&pageSize={{ ppdm_page_size }}"
+    ppdm_restore_endpoint: "{{ ppdm_api_base }}/restored-copies"
+    ppdm_token: "{{ access_token }}"
+
+  tasks:
+  - name: Checking Required Variable ppdm_fqdn
+    fail:
+      msg: "We do not have ppdm fqdn set !"
+    when: (ppdm_fqdn is not defined) or (ppdm_fqdn|length <= 8)
+  - name: Checking Required Variable ppdm_new_password
+    fail:
+      msg: "We do not have ppdm_new_password  set !"
+    when: (ppdm_new_password is not defined) or (ppdm_new_password|length == 0)
+  - name: Setting Base URL
+    set_fact:
+      ppdm_baseurl: "https://{{ ppdm_fqdn | regex_replace('^https://') }}"
+  - name: Get PPDM Token for https://{{ ppdm_fqdn | regex_replace('^https://') }}
+    include_role:
+      name: get_ppdm_token
+    vars:
+      ppdm_password: "{{ ppdm_new_password }}"
+  - debug:
+      msg: "{{ access_token }}"
+      verbosity: 0
+#    - name: Authenticate to PPDM
+#      ansible.builtin.uri:
+#        url: "{{ ppdm_login_endpoint }}"
+#        method: POST
+#        body_format: json
+#        body:
+#          username: "{{ ppdm_username }}"
+#          password: "{{ ppdm_new_password }}"
+#        validate_certs: "{{ ppdm_validate_certs }}"
+#        return_content: true
+#        status_code: 200
+#      register: ppdm_login
+#      no_log: true
+
+#    - name: Extract the bearer token
+#      ansible.builtin.set_fact:
+#        ppdm_token: "{{ ppdm_login.json.access_token }}"
+#      no_log: true
+
+  - name: Query PPDM assets
+    ansible.builtin.uri:
+      url: "{{ ppdm_assets_endpoint }}"
+      method: GET
+      headers:
+        Authorization: "Bearer {{ ppdm_token }}"
+        Accept: application/json
+      validate_certs: "{{ ppdm_validate_certs }}"
+      return_content: true
+      status_code: 200
+    register: ppdm_assets
+      #no_log: true
+
+  - name: Normalize the asset collection
+    ansible.builtin.set_fact:
+      asset_collection: >-
+        {{ ppdm_assets.json.content
+           | default(ppdm_assets.json.assets
+           | default(ppdm_assets.json
+           if ppdm_assets.json is sequence and ppdm_assets.json is not string
+           else [])) }}
+
+  - name: Find matching Generic Application asset(s)
+    ansible.builtin.set_fact:
+      matching_assets: "{{ matching_assets | default([]) + [item] }}"
+    loop: "{{ asset_collection }}"
+    when:
+      - (item.assetType | default(item.type | default(''))) == 'GENERIC_APPLICATION_ASSET'
+      - >-
+        client_name in [
+          item.name | default(''),
+          item.assetName | default(''),
+          item.hostName | default(''),
+          item.clientName | default('')
+        ]
+
+  - name: Require exactly one matching asset
+    ansible.builtin.assert:
+      that:
+        - matching_assets | default([]) | length == 1
+      fail_msg: >-
+        Expected exactly one GENERIC_APPLICATION_ASSET named '{{ client_name }}',
+        found {{ matching_assets | default([]) | length }}. Use the exact asset
+        name returned by PPDM, or adjust the matching block for your environment.
+
+  - name: Select the matching asset
+    ansible.builtin.set_fact:
+      selected_asset: "{{ matching_assets[0] }}"
+      asset_id: "{{ matching_assets[0].id }}"
+
+  - name: Query copies for the selected asset
+    ansible.builtin.uri:
+      url: "{{ ppdm_copies_endpoint }}"
+      method: GET
+      headers:
+        Authorization: "Bearer {{ ppdm_token }}"
+        Accept: application/json
+      validate_certs: "{{ ppdm_validate_certs }}"
+      return_content: true
+      status_code: 200
+    register: ppdm_copies
+    no_log: true
+
+  - name: Normalize and order available copies
+    ansible.builtin.set_fact:
+      available_copies: >-
+        {{ ppdm_copies.json.content
+           | default(ppdm_copies.json.copies
+           | default(ppdm_copies.json
+           if ppdm_copies.json is sequence and ppdm_copies.json is not string
+           else []))
+           | sort(attribute='createdAt', reverse=true) }}
+
+  - name: Require at least one available copy
+    ansible.builtin.assert:
+      that:
+        - available_copies | length > 0
+      fail_msg: "No available copies were returned for asset '{{ client_name }}'."
+
+  - name: Display available copies; newest copy is shown first
+    ansible.builtin.debug:
+      msg:
+        - "Asset: {{ selected_asset.name | default(selected_asset.assetName | default(client_name)) }}"
+        - "Asset ID: {{ asset_id }}"
+        - "Copy ID: {{ item.id | default(item.copyId | default('')) }} | Created: {{ item.createdAt | default(item.creationTime | default('unknown')) }} | Type: {{ item.backupType | default(item.copyType | default('unknown')) }} | Status: {{ item.status | default(item.copyStatus | default('unknown')) }}"
+    loop: "{{ available_copies }}"
+    loop_control:
+      label: "{{ item.id | default(item.copyId | default('unknown')) }}"
+
+  - name: Ask which copy to restore
+    ansible.builtin.pause:
+      prompt: "Enter the exact Copy ID to restore"
+    register: requested_copy
+
+  - name: Select the requested copy
+    ansible.builtin.set_fact:
+      selected_copy: "{{ item }}"
+    loop: "{{ available_copies }}"
+    when: (item.id | default(item.copyId | default(''))) == requested_copy.user_input | trim
+
+  - name: Require a valid copy selection
+    ansible.builtin.assert:
+      that:
+        - selected_copy is defined
+      fail_msg: "The requested copy ID was not found in the returned copy list."
+
+  - name: Ask for the restore destination path
+    ansible.builtin.pause:
+      prompt: "Restore destination path on the Generic Application host"
+    register: requested_restore_path
+
+  - name: Confirm destructive/operational restore action
+    ansible.builtin.pause:
+      prompt: >-
+        Start restore for copy {{ selected_copy.id | default(selected_copy.copyId) }}
+        to '{{ requested_restore_path.user_input | trim }}'? Type 'yes' to continue
+    register: restore_confirmation
+
+  - name: Stop unless explicitly confirmed
+    ansible.builtin.assert:
+      that:
+        - restore_confirmation.user_input | lower | trim == 'yes'
+      fail_msg: "Restore was not started; confirmation was not 'yes'."
+
+    # IMPORTANT: Confirm the exact request schema for the installed PPDM
+    # release in the linked Developer Portal before production use. If your
+    # release uses different field names, edit only this payload block.
+  - name: Build the restore request
+    ansible.builtin.set_fact:
+      ppdm_restore_payload:
+        copyId: "{{ selected_copy.id | default(selected_copy.copyId) }}"
+        description: "Restore Generic Application Copy"  
+        restoreType: TO_PRODUCTION
+        restoredCopiesDetails:
+          targetGenericAppInfo:
+            hostId: "{{ selected_asset.hostId | default(selected_asset.host_id | default('')) }}"
+            assetId: "{{ asset_id }}"
+            assetName: "{{ selected_asset.name }}"
+            restoreProtocol: BOOSTFS
+            path: "{{ requested_restore_path.user_input | trim }}"
+
+  - name: Start the PPDM restore
+    ansible.builtin.uri:
+      url: "{{ ppdm_restore_endpoint }}"
+      method: POST
+      headers:
+        Authorization: "Bearer {{ ppdm_token }}"
+        Accept: application/json
+        Content-Type: application/json
+      body_format: json
+      body: "{{ ppdm_restore_payload }}"
+      validate_certs: "{{ ppdm_validate_certs }}"
+      return_content: true
+      status_code: [200, 201, 202]
+    register: ppdm_restore
+    no_log: false
+
+  - name: Report restore submission
+    ansible.builtin.debug:
+      msg:
+        - "JSON: {{ ppdm_restore_payload }}"
+        - "Restore submitted successfully."
+        - "Selected copy: {{ selected_copy.id | default(selected_copy.copyId) }}"
+        - "PPDM response: {{ ppdm_restore.json }}"
+
