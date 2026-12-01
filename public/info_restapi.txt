@@ -1,0 +1,1254 @@
+Je continue le develeoppement d'une restauration d'une base via PPDM en ansible.
+
+Le type de l'application est GENERIC_APPLICATION_ASSET.
+
+Voici la partie du script ansible ou je collect les données de copy de PPDM:
+
+  - name: Get PPDM Assetcopies
+    include_role:
+      name: get_ppdm_assetcopies
+    vars:
+        id: "{{ assets[0].id }}"
+  - name: Copies Result
+    debug:
+      msg: "{{ copies }}"
+      verbosity: 1
+  - name: Display Backup List
+    ansible.builtin.shell: |
+      echo "{% for item in copies | rejectattr('state', 'equalto', 'DELETED') %}[{{ loop.index }}] Date: {{ item.startTime | default('N/A') }} Size: {{ item.size | default('N/A') }} bytes Type: {{ item.copyType | default('N/A') }} Retention: {{ item.retentionTime | default('N/A') }}\\n{% endfor %}"
+    register: print_result
+    changed_when: false
+  - name: Print Results Cleanly
+    ansible.builtin.debug:
+      msg: "{{ print_result.stdout_lines }}"
+
+  - name: Prompt for backup selection
+    ansible.builtin.pause:
+      prompt: "\nEnter the index number of the backup you want to restore"
+    register: user_input_choice
+  - name: Use the selected index
+    ansible.builtin.debug:
+      msg: "You selected index number: {{ user_input_choice.user_input }}"
+  - name: Save the selected item to a local JSON file
+    ansible.builtin.copy:
+      content: "{{ copies[user_input_choice.user_input | int] | to_nice_json }}"
+      dest: "./selected_backup.json"
+      mode: '0644'
+    delegate_to: localhost
+
+
+
+
+
+
+Voici ce que je collecte de l'API pour un ID specifique role "get_ppdm_assetcopies": /api/v2/assets/{id}/copies
+
+
+""" =========== script output
+
+{
+    "adhocBackup": false,
+    "assetId": "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+    "assetName": "Postgre_test",
+    "assetSubtype": "GENERIC_POSTGRES",
+    "assetType": "GENERIC_APPLICATION_ASSET",
+    "backupScope": null,
+    "backupSource": "ORIGINAL",
+    "backupTransactionId": "1792612839",
+    "baseCopyId": "c2ec20fc-5bec-569a-8b05-89427143559b",
+    "compressedSizeInBytes": null,
+    "copyConsistency": "APPLICATION_CONSISTENT",
+    "copySubType": null,
+    "copyType": "FULL",
+    "createTime": "2026-10-21T20:00:47Z",
+    "criticality": 2,
+    "dataTargetIds": [
+        "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc"
+    ],
+    "dataTargetRefs": [
+        {
+            "id": "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc",
+            "name": "PostgreSQL_P1-ppdm-1-2234e"
+        }
+    ],
+    "details": {
+        "storageClass": "Protection"
+    },
+    "endTime": "2026-10-21T20:00:51Z",
+    "exportedCopyCount": null,
+    "extendedData": null,
+    "externalId": null,
+    "groups": null,
+    "id": "c2ec20fc-5bec-569a-8b05-89427143559b",
+    "location": "LOCAL",
+    "logCount": null,
+    "metadataIndexingStatus": null,
+    "name": "FULL_1792612839_R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM=_Postgre_test",
+    "originId": null,
+    "partialCopy": false,
+    "partialCopyDescription": null,
+    "protectionCreated": true,
+    "protectionGroupRef": null,
+    "protectionPolicy": {
+        "id": "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+        "stages": [
+            {
+                "id": "8f9253fe-4cc9-0830-8892-4302dfaca4a8",
+                "ownedTime": "2026-10-21T20:00:47Z",
+                "type": "PROTECTION"
+            }
+        ]
+    },
+    "replicatedCopy": false,
+    "restoreTargetCompatibilities": null,
+    "retentionLock": "ALL_COPIES_UNLOCKED",
+    "retentionLockMode": null,
+    "retentionTime": "2026-10-27T00:00:00Z",
+    "retierTime": null,
+    "size": 19116,
+    "startTime": "2026-10-21T20:00:47Z",
+    "state": "IDLE",
+    "storageSystemId": "d1656af3-df78-4194-a7d9-2c44174f3652",
+    "systemId": null,
+    "systemTags": [
+        "OperationId||17d92be4-f25e-bccf-dec9-08594cd0ae42"
+    ]
+}%   
+
+
+
+L'objectif c'est de faire cet appel avec la Json qui suit.
+
+"" https://ppdm-1.demo.local/api/v2/restored-copies
+
+
+{
+"copyIds":["8bb20c0a-ab28-5ed3-98c3-b506f0e50bba"],
+"description":"Restore Generic Application Copy",
+"restoreType":"TO_PRODUCTION",
+"restoredCopiesDetails":
+{"targetGenericAppInfo":
+{"hostId":"f10cf494-4e73-4d6f-9c44-ba67128439c1",
+"assetId":"1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+"assetName":"Postgre_test",
+"restoreProtocol":"BOOSTFS",
+"credsId":"1f17e922-c948-4184-87d9-937fbcef2ac8",
+"restoreCategory":"INSTANT_ACCESS_RECOVERY"}},
+"options":{
+	"restoreSubCategory":"BACKUP_TIME",
+	"restorePath":"/opt/dpsapps/GenericApplicationAgent/mount_path/Postgre_test",
+	"hostId":"f10cf494-4e73-4d6f-9c44-ba67128439c1"}
+}
+
+"" 
+
+{
+  "activityId": "string",
+  "completionTime": "2026-11-20T09:04:57.530Z",
+  "copyId": "string",
+  "copyIds": [
+    "string"
+  ],
+  "description": "string",
+  "dryRun": false,
+  "expirationTime": "2026-11-20T09:04:57.530Z",
+  "id": "string",
+  "options": {
+    "adAttributes": [
+      "string"
+    ],
+    "advanceSpFileParameters": [
+      {
+        "paramName": "string",
+        "paramValue": "string"
+      }
+    ],
+    "allowOverwrite": "string",
+    "applyNewGuid": false,
+    "autoGenTargetStorageResource": false,
+    "auxiliaryDestination": "string",
+    "changeDatabaseName": false,
+    "changeDbId": false,
+    "changePasswordOnNextLogin": false,
+    "checkAccessBackint": false,
+    "checkAccessFileSystem": false,
+    "clearLog": false,
+    "cloneParameters": {
+      "fileNameConvert": "string",
+      "openPdbAfterClone": false
+    },
+    "clusterRestoreDetail": {
+      "nodes": [
+        {
+          "extraParams": [
+            {
+              "name": "string",
+              "value": "string"
+            }
+          ],
+          "hostname": "string",
+          "restoreDetails": [
+            {
+              "parallelism": 0,
+              "restoreType": "string"
+            }
+          ]
+        }
+      ],
+      "streamDistributionType": "string"
+    },
+    "controlSpFileBackupData": {
+      "controlSpFileInfo": {
+        "autoBackupPath": "string",
+        "controlFilePath": "string",
+        "spFilePath": "string"
+      },
+      "files": [
+        {
+          "relativePath": "string"
+        }
+      ],
+      "hasControlFile": false,
+      "hasSpFile": false
+    },
+    "convertToSpFile": false,
+    "crossCheckBackup": false,
+    "databaseRole": "string",
+    "disableUserAccount": false,
+    "disconnectDatabaseUsers": false,
+    "enableAutoCleanup": false,
+    "enableCompressedRestore": false,
+    "enableDebug": false,
+    "fileRelocationOptions": {
+      "fileDetails": [
+        {
+          "logicalFileName": "string",
+          "originalFileLocation": "string",
+          "restoreFileLocation": "string"
+        }
+      ],
+      "targetArchLogFileLocations": [
+        "string"
+      ],
+      "targetControlFiles": [
+        "string"
+      ],
+      "targetDataFileLocation": "string",
+      "targetFRAFileLocation": "string",
+      "targetLogFileLocation": "string",
+      "targetRedoLogFileLocations": [
+        "string"
+      ],
+      "targetRootLevelFolderLocation": "string",
+      "type": "string",
+      "volumeDetails": [
+        {
+          "sourceVolume": "string",
+          "targetVolume": "string"
+        }
+      ]
+    },
+    "flatFileRecoveryDir": "string",
+    "forceDatabaseOverwrite": false,
+    "guestOsPassword": "string",
+    "guestOsUsername": "string",
+    "hostId": "string",
+    "hostname": "string",
+    "ignoreDeltaBackups": false,
+    "includeClusterResources": false,
+    "includeVirtualMachineResources": false,
+    "iqns": [
+      "string"
+    ],
+    "keepFlrAgentInstalled": false,
+    "networkDetails": [
+      {
+        "networkAdapterId": "string",
+        "networkAdapterName": "string",
+        "switchId": "string"
+      }
+    ],
+    "openDatabase": false,
+    "osUserNameTarget": "string",
+    "pdbName": "string",
+    "pdbRestoreList": [
+      {
+        "containerId": 0,
+        "guid": "string",
+        "pdbName": "string"
+      }
+    ],
+    "performTailLogBackup": false,
+    "pitInfo": {
+      "endLogSeq": "string",
+      "endScn": "string",
+      "endTime": "string",
+      "startLogSeq": "string",
+      "startScn": "string",
+      "startTime": "string",
+      "targetLogSeq": "string",
+      "targetScn": "string",
+      "targetTime": "string"
+    },
+    "powerOnVm": false,
+    "powerState": "string",
+    "preferredInterface": "string",
+    "primaryHasDDConnection": false,
+    "recoveryState": "string",
+    "recoveryType": "string",
+    "requestedProxy": "string",
+    "restoreAsClusteredVm": false,
+    "restoreBehaviourOnProtocolMismatch": "string",
+    "restoreBiosUuid": false,
+    "restoreLocation": "string",
+    "restoreOptions": {},
+    "restoreOriginalMachineConfig": false,
+    "restorePFile": false,
+    "restoreParallelism": 0,
+    "restorePath": "string",
+    "restoreSpFile": false,
+    "restoreSubCategory": "string",
+    "restoreTlpAcls": false,
+    "restoreVmNotes": false,
+    "retainFolderHierarchy": false,
+    "runWithElevatedPrivileges": false,
+    "stopAssetBeforeRestore": false,
+    "stopAtMark": "string",
+    "stopAtTime": "string",
+    "stopBeforeMark": "string",
+    "suffixVmName": "string",
+    "tablespaceList": [
+      "string"
+    ],
+    "targetArrayId": "string",
+    "targetInstallLocation": "string",
+    "targetNewDatabaseName": "string",
+    "targetSid": "string",
+    "targetStorageResourcePrefix": "string",
+    "targetVmName": "string",
+    "targetVolume": "string",
+    "thread": 0,
+    "transLogPath": "string",
+    "updateTimeOut": 0,
+    "useOriginalAssetName": false,
+    "vProxyIds": [
+      "string"
+    ],
+    "vcenterId": "string",
+    "winrmPort": 0,
+    "winrmProtocol": "string",
+    "winrmThumbprint": "string"
+  },
+  "restoreEntireBackupTransaction": false,
+  "restoreEntireCopyGroup": false,
+  "restoreType": "string",
+  "restoredCopiesDetails": {
+    "targetAvamarInfo": {
+      "assetId": "string",
+      "assetName": "string",
+      "conflictStrategy": "string",
+      "credsId": "string",
+      "hostId": "string",
+      "location": "string",
+      "mountUrl": "string",
+      "parallelism": 0,
+      "restoreProtocol": "string",
+      "sources": [
+        "string"
+      ]
+    },
+    "targetCloudInfo": {
+      "drType": "string",
+      "networkId": "string",
+      "securityGroupIds": [
+        "string"
+      ]
+    },
+    "targetDatabaseInfo": {
+      "applicationSystemId": "string",
+      "assetName": "string",
+      "hostId": "string",
+      "restoreOptions": {
+        "aagRestoreType": "string"
+      }
+    },
+    "targetFileSystemInfo": {
+      "conflictStrategy": "string",
+      "hostId": "string",
+      "location": "string",
+      "mountUrl": "string",
+      "restoreCategory": "string",
+      "sources": [
+        "string"
+      ],
+      "targetConnectionInfos": [
+        {
+          "credentialType": "string",
+          "credsId": "string"
+        }
+      ]
+    },
+    "targetGenericAppInfo": {
+      "assetId": "string",
+      "assetName": "string",
+      "credsId": "string",
+      "hostId": "string",
+      "parallelism": 0,
+      "restoreCategory": "string",
+      "restoreProtocol": "string"
+    },
+    "targetHypervVmInfo": {
+      "flrSessionId": "string",
+      "parallelism": 0,
+      "sourceAssetId": "string",
+      "sources": [
+        "string"
+      ],
+      "targetAssetId": "string",
+      "targetHypervisorServerId": "string"
+    },
+    "targetK8sInfo": {
+      "k8sVirtualMachineNames": [
+        "string"
+      ],
+      "namespace": "string",
+      "overwritePersistentVolumeClaim": false,
+      "overwriteVmConfig": false,
+      "persistentVolumeClaims": [
+        {
+          "alternateStorageClass": "string",
+          "name": "string"
+        }
+      ],
+      "pvcSuffix": "string",
+      "skipNamespaceResources": false,
+      "targetInventorySourceId": "string"
+    },
+    "targetNasInfo": {
+      "assetId": "string",
+      "nasRestoreInfo": {
+        "sourceAccountId": "string",
+        "targetAccountId": "string",
+        "targetRestorePath": "string"
+      },
+      "nasServerCred": {
+        "password": "string",
+        "username": "string"
+      },
+      "parallelism": 0,
+      "sources": [
+        {
+          "path": "string",
+          "pathHash": "string",
+          "sliceSsid": "string",
+          "type": "string"
+        }
+      ]
+    },
+    "targetNativeEdgeInfo": {
+      "assetId": "string",
+      "assetName": "string",
+      "clusterId": "string",
+      "datastoreId": "string",
+      "disks": [
+        {
+          "datastoreId": "string",
+          "uuid": "string"
+        }
+      ],
+      "endpointId": "string",
+      "inventorySourceId": "string",
+      "networks": [
+        {
+          "accessModel": "string",
+          "connectState": "string",
+          "networkAdapterId": "string",
+          "subnetId": "string",
+          "subnetName": "string",
+          "trunkVlanIds": [
+            0
+          ]
+        }
+      ]
+    },
+    "targetNutanixInfo": {
+      "assetName": "string",
+      "clusterId": "string",
+      "datastoreId": "string",
+      "disks": [
+        {
+          "datastoreId": "string",
+          "uuid": "string"
+        }
+      ],
+      "flrSessionId": "string",
+      "inventorySourceId": "string",
+      "networks": [
+        {
+          "accessModel": "string",
+          "connectState": "string",
+          "networkAdapterId": "string",
+          "subnetId": "string",
+          "trunkVlanIds": [
+            0
+          ]
+        }
+      ],
+      "sources": [
+        "string"
+      ],
+      "targetAssetId": "string"
+    },
+    "targetOracleDatabaseInfo": {
+      "applicationSystemId": "string",
+      "assetId": "string",
+      "assetName": "string",
+      "dataTargetId": "string",
+      "hostId": "string",
+      "nfsShare": {
+        "name": "string",
+        "version": "string"
+      },
+      "parallelism": 0,
+      "restoreCategory": "string",
+      "restoreProtocol": "string",
+      "targetConnectionInfos": [
+        {
+          "connectionType": "string",
+          "credsId": "string",
+          "extraInfo": [
+            {
+              "name": "string",
+              "value": "string"
+            }
+          ]
+        }
+      ]
+    },
+    "targetSapHanaDatabaseInfo": {
+      "applicationSystemId": "string",
+      "assetId": "string",
+      "assetName": "string",
+      "credsId": "string",
+      "hostId": "string",
+      "parallelism": 0
+    },
+    "targetStorageInfo": {
+      "copyMappings": [
+        {
+          "copyId": "string",
+          "targetAssetId": "string"
+        }
+      ],
+      "naturalHostGroupId": "string",
+      "naturalHostId": "string",
+      "parallelism": 0,
+      "targetAssetId": "string",
+      "targetProtectionGroupId": "string"
+    },
+    "targetVmInfo": {
+      "assetId": "string",
+      "clusterMoref": "string",
+      "dataCenterMoref": "string",
+      "dataStoreMoref": "string",
+      "deleteBackingFile": false,
+      "disks": [
+        {
+          "datastore": "string",
+          "label": "string",
+          "provisioningType": "string"
+        }
+      ],
+      "esxHost": {
+        "hostName": "string",
+        "userName": "string",
+        "userPassword": "string"
+      },
+      "folderMoref": "string",
+      "hostMoref": "string",
+      "inventorySourceId": "string",
+      "networks": [
+        {
+          "networkKey": 0,
+          "networkLabel": "string",
+          "networkMoref": "string",
+          "reconnectNic": false
+        }
+      ],
+      "recoverConfig": false,
+      "resourcePoolMoref": "string",
+      "restoredVmAsset": {
+        "assetRef": "string",
+        "vmRef": "string"
+      },
+      "spbmRestoreDirective": "string",
+      "tagRestoreDirective": "string",
+      "vmName": "string",
+      "vmPowerOn": false,
+      "vmReconnectNic": false
+    }
+  },
+  "startTime": "2026-11-20T09:04:57.531Z",
+  "state": "string",
+  "status": "string",
+  "userComment": {
+    "comment": "string",
+    "username": "string"
+  }
+}
+
+
+=========================================================================================================================
+
+Backup:
+ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+
+
+
+
+
+
+"" https://ppdm-1.demo.local/passthrough/api/v2/restored-copies
+
+
+{
+"copyIds":["8bb20c0a-ab28-5ed3-98c3-b506f0e50bba"],
+"description":"Restore Generic Application Copy",
+"restoreType":"TO_PRODUCTION",
+"restoredCopiesDetails":
+{"targetGenericAppInfo":
+{"hostId":"f10cf494-4e73-4d6f-9c44-ba67128439c1",
+"assetId":"1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+"assetName":"Postgre_test",
+"restoreProtocol":"BOOSTFS",
+"credsId":"1f17e922-c948-4184-87d9-937fbcef2ac8",
+"restoreCategory":"INSTANT_ACCESS_RECOVERY"}},
+"options":{
+	"restoreSubCategory":"BACKUP_TIME",
+	"restorePath":"/opt/dpsapps/GenericApplicationAgent/mount_path/Postgre_test",
+	"hostId":"f10cf494-4e73-4d6f-9c44-ba67128439c1"}
+}
+
+
+
+
+
+List restore asset
+
+https://ppdm-1.demo.local/passthrough/api/v2/assets?pageSize=25&page=1&filter=type%20eq%20%22GENERIC_APPLICATION_ASSET%22%20and%20lastAvailableCopyTime%20ne%20null
+
+
+Query the copies
+
+{
+  "page" : {
+    "size" : 1,
+    "number" : 1,
+    "totalPages" : 1,
+    "totalElements" : 1,
+    "maxPageableElements" : 1
+  },
+  "content" : [ {
+    "id" : "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+    "name" : "Postgre_test",
+    "status" : "AVAILABLE",
+    "type" : "GENERIC_APPLICATION_ASSET",
+    "userTags" : null,
+    "dataTargetIds" : null,
+    "aliasRefs" : null,
+    "assetGroupId" : null,
+    "protectionLifeCycleId" : "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+    "protectionPolicyId" : "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+    "protectionPolicy" : {
+      "id" : "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+      "name" : "PostgreSQL P1",
+      "type" : "ACTIVE",
+      "protectionEngine" : "",
+      "backupMechanism" : null,
+      "backupRank" : null
+    },
+    "protectionStatus" : "PROTECTED",
+    "credentials" : [ {
+      "id" : "8e40ac95-bb0b-424e-8605-b1840dcf71a8",
+      "type" : "OS",
+      "extraInfo" : null
+    } ],
+    "externalIds" : null,
+    "credentialId" : "8e40ac95-bb0b-424e-8605-b1840dcf71a8",
+    "deleted" : false,
+    "protectable" : true,
+    "size" : 0,
+    "operatingSystem" : null,
+    "preferredHostRef" : {
+      "id" : "f10cf494-4e73-4d6f-9c44-ba67128439c1",
+      "name" : "postgresql-1.demo.local"
+    },
+    "protectionCapacity" : {
+      "size" : 19116,
+      "time" : "2026-10-07T20:00:42Z"
+    },
+    "lastAvailableCopyTime" : "2026-10-09T20:00:42Z",
+    "details" : {
+      "genericApplication" : {
+        "appServerId" : "c6185622-b2a4-53c9-94af-2ec4febcab49",
+        "appServerName" : "Postgre_test",
+        "appVersion" : "NA",
+        "clusterType" : "NONE"
+      }
+    },
+    "ruleId" : null,
+    "backupDetails" : [ {
+      "backupType" : "FULL",
+      "parallelism" : 1
+    }, {
+      "backupType" : "LOG",
+      "parallelism" : 1
+    } ],
+    "resourceGroupIds" : [ ],
+    "resourceGroups" : null,
+    "promoteToFull" : true,
+    "nestedBackupScope" : null,
+    "includedInNestedBackup" : null,
+    "description" : "",
+    "granularBackupConfigured" : false,
+    "createdAt" : "2026-09-17T16:07:37.061305677Z",
+    "createdBy" : null,
+    "updatedAt" : "2026-10-12T10:16:33.812691207Z",
+    "_embedded" : {
+      "protectionlifeCycle" : {
+        "id" : "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+        "name" : "PostgreSQL P1",
+        "type" : "ACTIVE",
+        "protectionEngine" : "",
+        "backupMechanism" : null,
+        "backupRank" : null
+      },
+      "protectionPolicy" : {
+        "id" : "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+        "name" : "PostgreSQL P1",
+        "type" : "ACTIVE",
+        "protectionEngine" : "",
+        "backupMechanism" : null,
+        "backupRank" : null
+      }
+    },
+    "subtype" : "GENERIC_POSTGRES",
+    "vendor" : "GENERIC",
+    "networkLabel" : null,
+    "ruleName" : null,
+    "containerRef" : {
+      "id" : "c6185622-b2a4-53c9-94af-2ec4febcab49",
+      "name" : "Postgre_test",
+      "category" : "APPLICATION_SERVER",
+      "version" : "NA"
+    },
+    "protectionProtocol" : "BOOSTFS"
+  } ],
+  "_links" : {
+    "self" : {
+      "href" : "https://ppdm-1.demo.local/api/v2/assets?page=1&pageSize=25&filter=type%20eq%20%22GENERIC_APPLICATION_ASSET%22%20and%20lastAvailableCopyTime%20ne%20null{&orderby,queryState}",
+      "templated" : true
+    }
+  }
+}
+
+
+
+
+""" https://ppdm-1.demo.local/passthrough/api/v3/copies-search
+{"pageSize":25,"page":1,"orderby":"assetRef.name ASC, backupTime DESC, id DESC","filter":"not state in (\"DELETED\") and not backupLevel in (\"SPFILE\", \"CONTROLFILE\")"}
+
+
+{
+    "pageSize": 25,
+    "page": 1,
+    "orderby": "backupTime DESC",
+    "filter": "assetRef.id eq \"1c7c1582-6dbc-566c-abfe-4a52963f8e8b\" and location in (\"LOCAL\", \"LOCAL_RECALLED\") and not state in (\"DELETED\", \"DELETING\" , \"UNAVAILABLE\") and backupLevel in (\"FULL\", \"DIFFERENTIAL\", \"INCREMENTAL\", \"INCR_0\", \"INCR_1_CUMULATIVE\", \"INCR_1_DIFFERENTIAL\", \"CUMULATIVE_INCR\", \"DIFF_INCR\")"
+}
+
+ "content": [
+        {
+            "assetType": "GENERIC_APPLICATION_ASSET",
+            "id": "758be65f-c0ea-5732-9df3-5a8c554143e4",
+            "name": "FULL_1791576036_R01UWmHcU3oBH13A5wruXkVP2nghvdBCNxiZ6HALFKZOMA=_Postgre_test",
+            "criticality": 2,
+            "naturalIds": [
+                "R01UWmHcU3oBH13A5wruXkVP2nghvdBCNxiZ6HALFKZOMA="
+            ],
+            "backupTransactionId": "1791576036",
+            "backupLevel": "FULL",
+            "backupSource": "ORIGINAL",
+            "creator": "CENTRALIZED",
+            "dataConsistency": "APPLICATION_CONSISTENT",
+            "sizeInBytes": 19116,
+            "createdAt": "2026-10-09T20:01:31.194Z",
+            "updatedAt": "2026-10-09T20:01:31.664Z",
+            "startedAt": "2026-10-09T20:00:42Z",
+            "endedAt": "2026-10-09T20:00:46Z",
+            "backupTime": "2026-10-09T20:00:42Z",
+            "triggerType": "SCHEDULED",
+            "state": "IDLE",
+            "substates": [],
+            "location": "LOCAL",
+            "replica": false,
+            "tenantId": "00000000-0000-4000-a000-000000000000",
+            "systemTags": [
+                "OperationId||17d92be4-f25e-bccf-dec9-08594cd0ae42"
+            ],
+            "retentionCycles": [
+                "DAILY"
+            ],
+            "protectionPolicy": {
+                "id": "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+                "stages": [
+                    {
+                        "id": "8f9253fe-4cc9-0830-8892-4302dfaca4a8",
+                        "ownedTime": "2026-10-09T20:00:42Z",
+                        "type": "PROTECTION"
+                    }
+                ]
+            },
+            "retention": {
+                "expiresAt": "2026-10-15T00:00:00Z",
+                "lockStatus": "ALL_COPIES_UNLOCKED"
+            },
+            "assetRef": {
+                "id": "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+                "name": "Postgre_test",
+                "subtype": "GENERIC_POSTGRES"
+            },
+            "storageDetail": {
+                "storageContainerRef": {
+                    "id": "d1656af3-df78-4194-a7d9-2c44174f3652",
+                    "name": "ddve-01.demo.local"
+                },
+                "storageTargetRef": {
+                    "id": "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc",
+                    "name": "PostgreSQL_P1-ppdm-1-2234e"
+                },
+                "storageClass": "Protection"
+            },
+            "relationships": [
+                {
+                    "type": "FULL_COPY",
+                    "copyId": "758be65f-c0ea-5732-9df3-5a8c554143e4",
+                    "copyNaturalIds": [
+                        "R01UWmHcU3oBH13A5wruXkVP2nghvdBCNxiZ6HALFKZOMA="
+                    ]
+                },
+                {
+                    "type": "PREVIOUS_COPY",
+                    "copyId": "758be65f-c0ea-5732-9df3-5a8c554143e4",
+                    "copyNaturalIds": [
+                        "R01UWmHcU3oBH13A5wruXkVP2nghvdBCNxiZ6HALFKZOMA="
+                    ]
+                }
+            ],
+            "metadataIndexing": {}
+        },
+		
+		
+"""=================== Search copy ==============		
+		
+{
+    "assetType": "GENERIC_APPLICATION_ASSET",
+    "id": "72b7f088-32d3-51bc-967f-6d1897de9cf0",
+    "name": "FULL_1792682431_R01kKoVYckltErvtyRcjE1pVUovOqBDJeM3f5_Pwqji7d8=_Postgre_test",
+    "criticality": 2,
+    "naturalIds": [
+        "R01kKoVYckltErvtyRcjE1pVUovOqBDJeM3f5_Pwqji7d8="
+    ],
+    "backupTransactionId": "1792682431",
+    "backupLevel": "FULL",
+    "backupSource": "ORIGINAL",
+    "creator": "CENTRALIZED",
+    "dataConsistency": "APPLICATION_CONSISTENT",
+    "sizeInBytes": 19116,
+    "createdAt": "2026-10-22T15:22:00.738Z",
+    "updatedAt": "2026-10-22T15:22:01.037Z",
+    "startedAt": "2026-10-22T15:20:39Z",
+    "endedAt": "2026-10-22T15:20:43Z",
+    "backupTime": "2026-10-22T15:20:39Z",
+    "triggerType": "AD_HOC",
+    "state": "IDLE",
+    "substates": [],
+    "location": "LOCAL",
+    "replica": false,
+    "tenantId": "00000000-0000-4000-a000-000000000000",
+    "flags": [],
+    "retentionCycles": [
+        "DAILY"
+    ],
+    "protectionPolicy": {
+        "id": "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+        "stages": [
+            {
+                "id": "8f9253fe-4cc9-0830-8892-4302dfaca4a8",
+                "ownedTime": "2026-10-22T15:20:39Z",
+                "type": "PROTECTION"
+            }
+        ]
+    },
+    "retention": {
+        "expiresAt": "2026-10-28T00:00:00Z",
+        "lockStatus": "ALL_COPIES_UNLOCKED"
+    },
+    "assetRef": {
+        "id": "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+        "name": "Postgre_test",
+        "subtype": "GENERIC_POSTGRES"
+    },
+    "storageDetail": {
+        "storageContainerRef": {
+            "id": "d1656af3-df78-4194-a7d9-2c44174f3652",
+            "name": "ddve-01.demo.local"
+        },
+        "storageTargetRef": {
+            "id": "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc",
+            "name": "PostgreSQL_P1-ppdm-1-2234e"
+        },
+        "storageClass": "Protection"
+    },
+    "relationships": [
+        {
+            "type": "FULL_COPY",
+            "copyId": "72b7f088-32d3-51bc-967f-6d1897de9cf0",
+            "copyNaturalIds": [
+                "R01kKoVYckltErvtyRcjE1pVUovOqBDJeM3f5_Pwqji7d8="
+            ]
+        },
+        {
+            "type": "PREVIOUS_COPY",
+            "copyId": "72b7f088-32d3-51bc-967f-6d1897de9cf0",
+            "copyNaturalIds": [
+                "R01kKoVYckltErvtyRcjE1pVUovOqBDJeM3f5_Pwqji7d8="
+            ]
+        }
+    ],
+    "metadataIndexing": {}
+}
+
+""" =========== script output
+
+{
+    "adhocBackup": false,
+    "assetId": "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+    "assetName": "Postgre_test",
+    "assetSubtype": "GENERIC_POSTGRES",
+    "assetType": "GENERIC_APPLICATION_ASSET",
+    "backupScope": null,
+    "backupSource": "ORIGINAL",
+    "backupTransactionId": "1792612839",
+    "baseCopyId": "c2ec20fc-5bec-569a-8b05-89427143559b",
+    "compressedSizeInBytes": null,
+    "copyConsistency": "APPLICATION_CONSISTENT",
+    "copySubType": null,
+    "copyType": "FULL",
+    "createTime": "2026-10-21T20:00:47Z",
+    "criticality": 2,
+    "dataTargetIds": [
+        "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc"
+    ],
+    "dataTargetRefs": [
+        {
+            "id": "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc",
+            "name": "PostgreSQL_P1-ppdm-1-2234e"
+        }
+    ],
+    "details": {
+        "storageClass": "Protection"
+    },
+    "endTime": "2026-10-21T20:00:51Z",
+    "exportedCopyCount": null,
+    "extendedData": null,
+    "externalId": null,
+    "groups": null,
+    "id": "c2ec20fc-5bec-569a-8b05-89427143559b",
+    "location": "LOCAL",
+    "logCount": null,
+    "metadataIndexingStatus": null,
+    "name": "FULL_1792612839_R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM=_Postgre_test",
+    "originId": null,
+    "partialCopy": false,
+    "partialCopyDescription": null,
+    "protectionCreated": true,
+    "protectionGroupRef": null,
+    "protectionPolicy": {
+        "id": "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+        "stages": [
+            {
+                "id": "8f9253fe-4cc9-0830-8892-4302dfaca4a8",
+                "ownedTime": "2026-10-21T20:00:47Z",
+                "type": "PROTECTION"
+            }
+        ]
+    },
+    "replicatedCopy": false,
+    "restoreTargetCompatibilities": null,
+    "retentionLock": "ALL_COPIES_UNLOCKED",
+    "retentionLockMode": null,
+    "retentionTime": "2026-10-27T00:00:00Z",
+    "retierTime": null,
+    "size": 19116,
+    "startTime": "2026-10-21T20:00:47Z",
+    "state": "IDLE",
+    "storageSystemId": "d1656af3-df78-4194-a7d9-2c44174f3652",
+    "systemId": null,
+    "systemTags": [
+        "OperationId||17d92be4-f25e-bccf-dec9-08594cd0ae42"
+    ]
+}%   
+
+
+{
+  "assetType": "GENERIC_APPLICATION_ASSET",
+  "id": "c2ec20fc-5bec-569a-8b05-89427143559b",
+  "name": "FULL_1792612839_R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM=_Postgre_test",
+  "criticality": 2,
+  "naturalIds": [
+    "R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM="
+  ],
+  "backupTransactionId": "1792612839",
+  "backupLevel": "FULL",
+  "backupSource": "ORIGINAL",
+  "creator": "CENTRALIZED",
+  "dataConsistency": "APPLICATION_CONSISTENT",
+  "sizeInBytes": 19116,
+  "createdAt": "2026-10-21T20:01:31.419Z",
+  "updatedAt": "2026-10-21T20:01:32.470Z",
+  "startedAt": "2026-10-21T20:00:47Z",
+  "endedAt": "2026-10-21T20:00:51Z",
+  "backupTime": "2026-10-21T20:00:47Z",
+  "triggerType": "SCHEDULED",
+  "state": "IDLE",
+  "substates": [],
+  "location": "LOCAL",
+  "replica": false,
+  "tenantId": "00000000-0000-4000-a000-000000000000",
+  "systemTags": [
+    "OperationId||17d92be4-f25e-bccf-dec9-08594cd0ae42"
+  ],
+  "retentionCycles": [
+    "DAILY"
+  ],
+  "protectionPolicy": {
+    "id": "705a5b83-3c24-4c91-bf1d-d645d39429a0",
+    "stages": [
+      {
+        "id": "8f9253fe-4cc9-0830-8892-4302dfaca4a8",
+        "ownedTime": "2026-10-21T20:00:47Z",
+        "type": "PROTECTION"
+      }
+    ]
+  },
+  "retention": {
+    "expiresAt": "2026-10-27T00:00:00Z",
+    "lockStatus": "ALL_COPIES_UNLOCKED"
+  },
+  "assetRef": {
+    "id": "1c7c1582-6dbc-566c-abfe-4a52963f8e8b",
+    "name": "Postgre_test",
+    "subtype": "GENERIC_POSTGRES"
+  },
+  "storageDetail": {
+    "storageContainerRef": {
+      "id": "d1656af3-df78-4194-a7d9-2c44174f3652",
+      "name": "ddve-01.demo.local"
+    },
+    "storageTargetRef": {
+      "id": "4accb3e1-f81a-4fc5-8aab-883ec0b8b6fc",
+      "name": "PostgreSQL_P1-ppdm-1-2234e"
+    },
+    "storageClass": "Protection"
+  },
+  "relationships": [
+    {
+      "type": "FULL_COPY",
+      "copyId": "c2ec20fc-5bec-569a-8b05-89427143559b",
+      "copyNaturalIds": [
+        "R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM="
+      ]
+    },
+    {
+      "type": "PREVIOUS_COPY",
+      "copyId": "c2ec20fc-5bec-569a-8b05-89427143559b",
+      "copyNaturalIds": [
+        "R01CspNTYoIQyDRjqoqXwzDHCkBERmCvZv-7CFhVHf0wBM="
+      ]
+    }
+  ],
+  "metadataIndexing": {}
+}
+
+================================================================
+
+ 413  ansible-playbook ../playbooks/aap_2_5.yaml\necho  "You can now login to ${CONTROLLER_HOST} using ${CONTROLLER_USERNAME} with password ${CONTROLLER_PASSWORD}"
+  414  ansible-playbook ../playbooks/aap.yaml\necho  "You can now login to ${CONTROLLER_HOST} using ${CONTROLLER_USERNAME} with password ${CONTROLLER_PASSWORD}"
+  415  git -C ~/workspace/ansible_ppdm pull
+  416  ansible-playbook ../playbooks/aap.yaml\necho  "You can now login to ${CONTROLLER_HOST} using ${CONTROLLER_USERNAME} with password ${CONTROLLER_PASSWORD}"
+  417  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"\n
+  418  history | grep vi
+  419  history | grep cat
+  420  history | grep json
+  421  cat ~/workspace/ansible_ppdm/selected_backup.json
+  422  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"
+  423  history | grep test
+  424  history | grep P1
+  425  ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+  426  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"
+  427  cat ~/workspace/ansible_ppdm/selected_backup.json
+  428  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"
+  429  cat ~/workspace/ansible_ppdm/selected_backup.json
+  430  vi ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml
+  431  cd ../playbooks/
+  432  ls
+  433  ls -lrt
+  434  cd
+  435  ls
+  436  cd workspace/ansible_ppdm/collections/ls
+  437  cd workspace/ansible_ppdm/collections/
+  438  ls
+  439  cat requirements.yml
+  440  cd ..
+  441  ls
+  442  cd templates
+  443  ls
+  444  cat sql_policy_template_v3.yaml
+  445  ls
+  446  cd ..
+  447  ls
+  448  cd roles
+  449  ls
+  450  ls -lrt | grep search
+  451  grep search *
+  452  grep search */*
+  453  grep search */*/*
+  454  vi restore_ppdm_k8s_copies/tasks/main.yml
+  455  vi get_ppdm_assetcopies/tasks/main.yml
+  456  vi get_ppdm_assetcopies/vars/main.yml
+  457  ls
+  458  hsitory | grep Post
+  459  history | grep Post
+  460  ping deft.dell.com
+  461  history | grep Post
+  462  history | grep Post | grep uniq
+  463  history | grep Post | uniq
+  464  sftp deftpd7CLTzj3@deft.dell.com
+  465  pwd
+  466  history | grep json
+  467  vi ansible_ppdm/roles/get_ppdm_assetcopies/tasks/main.yml
+  468  cd lab3
+  469  ls
+  470  cd 0499
+  471  cd lab3
+  472  history | grep Post
+  473  man uniq
+  474  history | grep Post | uniq -f 1
+  475  history | grep 30.1-playbook_get_ga_asset_copies.yml
+  476  cp /workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml /workspace/ansible_ppdm/30.1-playbook_get_ga_asset_restore.yml
+  477  cp ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml ~/workspace/ansible_ppdm/300.1-playbook_get_ga_asset_restore.yml
+  478  vi  ~/workspace/ansible_ppdm/300.1-playbook_get_ga_asset_restore.yml
+  479  cd 0499/lab3
+  480  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"
+  481  history | grep ansible
+  482  ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+  483  vi ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml
+  484  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"
+  485  ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+  486  ls
+  487  cd 0499
+  488  cd lab3
+  489  ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+  490  history
+  491  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"\n
+  492  ansible-playbook ~/workspace/ansible_ppdm/300.1-playbook_get_ga_asset_restore.yml
+  493  ansible-playbook ~/workspace/ansible_ppdm/300.1-playbook_get_ga_asset_restore.yml --extra-vars "vm_name=Postgre_test"
+  494  history | grep vi
+  495  cat ppdm_restore_generic.yml
+  496  find . -name ppdm_restore_generic.yml
+  497  find ../ -name ppdm_restore_generic.yml
+  498  find ../../ -name ppdm_restore_generic.yml
+  499  cat ../../generic/ppdm_restore_generic.yml
+  500  ansible-playbook ../../generic/ppdm_restore_generic.yml
+  501  export
+  502  grep PPDM_FQDN ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml
+  503  head ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml
+  504  more ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml
+  505  cd 0499
+  506  cd lab3
+  507  vi ../../generic/ppdm_restore_generic.yml
+  508  ansible-playbook ../../generic/ppdm_restore_generic.yml
+  509  vi ../../generic/ppdm_restore_generic.yml
+  510  ansible-playbook ../../generic/ppdm_restore_generic.yml --extra-vars "vm_name=Postgre_test"
+  511  vi ../../generic/ppdm_restore_generic.yml
+  512  ansible-playbook ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  513  ansible-playbook -v ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  514  vi ../../generic/ppdm_restore_generic.yml
+  515  ansible-playbook -v ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  516  vi ../../generic/ppdm_restore_generic.yml
+  517  export
+  518  vi ../../generic/ppdm_restore_generic.yml
+  519  ansible-playbook ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml --extra-vars "vm_name=Postgre_test"\n
+  520  ansible-playbook -v ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  521  vi ../../generic/ppdm_restore_generic.yml
+  522  ansible-playbook -v ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  523  vi ../../generic/ppdm_restore_generic.yml
+  524  ansible-playbook -v ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  525  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  526  vi ../../generic/ppdm_restore_generic.yml
+  527  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  528  vi ../../generic/ppdm_restore_generic.yml
+  529  more~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml \n
+  530  more ~/workspace/ansible_ppdm/30.1-playbook_get_ga_asset_copies.yml \n
+  531  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  532  vi ../../generic/ppdm_restore_generic.yml
+  533  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  534  vi ../../generic/ppdm_restore_generic.yml
+  535  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml
+  536  cat ../../generic/ppdm_restore_generic.yml
+  537  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml
+  538  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  539  ansible-playbook ~/workspace/ansible_ppdm/120.3_playbook_start_policy_v3.yaml --extra-vars="policy_type=GENERIC_APPLICATION_ASSET policy_name='PostgreSQL P1'"
+  540  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test ppdm_fqdn=ppdm-1.demo.local"
+  541  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  542  cat ../../generic/ppdm_restore_generic.yml
+  543  vi ../../generic/ppdm_restore_generic.yml
+  544  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  545  vi ../../generic/ppdm_restore_generic.yml
+  546  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  547  vi ../../generic/ppdm_restore_generic.yml
+  548  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  549  vi ../../generic/ppdm_restore_generic.yml
+  550  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  551  vi ../../generic/ppdm_restore_generic.yml
+  552  ansible-playbook -vvv ../../generic/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  553  vi ../../generic/ppdm_restore_generic.yml
+  554  ls ~/workspace/ansible_ppdm
+  555  ls ~/workspace/ansible_ppdm/vars
+  556  cat ~/workspace/ansible_ppdm/vars/main.yml
+  557  ls ~/workspace/ansible_ppdm/
+  558  cp ../../generic/ppdm_restore_generic.yml  ~/workspace/ansible_ppdm/
+  559  ansible-playbook -vvv ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  560  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  561  ansible-playbook -vvv ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  562  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  563  ls ~/workspace/ansible_ppdm/
+  564  ls ~/workspace/ansible_ppdm/ge*
+  565  ls -lrt ~/workspace/ansible_ppdm/
+  566  ansible-playbook -vvv ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  567  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  568  ansible-playbook -vvv ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  569  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  570  ansible-playbook -vvv ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  571  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  572  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  573  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  574  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  575  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  576  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  577  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  578  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  579  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  580  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
+  581  ansible-playbook ~/workspace/ansible_ppdm/ppdm_restore_generic.yml --extra-vars "client_name=Postgre_test"
+  582  vi ~/workspace/ansible_ppdm/ppdm_restore_generic.yml
